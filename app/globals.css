@@ -24,3 +24,14 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+@keyframes shine {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Ajoutez cette classe utilitaire si elle n'est pas déjà gérée par votre tailwind.config.js */
+.group-hover\:animate-shine:hover .group-hover\:animate-shine,
+.group:hover .group-hover\:animate-shine {
+  animation: shine 0.8s ease-in-out;
+}
