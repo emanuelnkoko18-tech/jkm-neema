@@ -29,9 +29,34 @@ body {
     transform: translateX(100%);
   }
 }
+@keyframes dashboardNotification {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.97);
+  }
 
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
 /* Ajoutez cette classe utilitaire si elle n'est pas déjà gérée par votre tailwind.config.js */
 .group-hover\:animate-shine:hover .group-hover\:animate-shine,
 .group:hover .group-hover\:animate-shine {
   animation: shine 0.8s ease-in-out;
+}
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .motion-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
 }

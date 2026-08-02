@@ -1,73 +1,1002 @@
-import { NextResponse } from 'next/server';
-import { Resend } from 'resend';
+import { NextRequest, NextResponse } from "next/server";
+import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+import { supabaseAdmin } from "@/lib/supabase-admin";
 
-export async function POST(request: Request) {
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+const SALON_TIME_ZONE = "Europe/Paris";
+
+interface BookingRequestBody {
+  slotId?: string;
+  customerName?: string;
+  customerEmail?: string;
+  customerPhone?: string;
+  customerInstagram?: string;
+  service?: string;
+  optionName?: string;
+  supplements?: string[];
+  estimatedPrice?: number | null;
+  customerMessage?: string;
+}
+
+interface AvailabilityDayRelation {
+  availability_date: string;
+  is_available: boolean;
+}
+
+interface AppointmentSlotRow {
+  id: string;
+  start_time: string;
+  status: string;
+  availability_days:
+    | AvailabilityDayRelation
+    | AvailabilityDayRelation[]
+    | null;
+}
+
+interface CreatedBooking {
+  id?: string;
+  appointment_slot_id?: string;
+  status?: string;
+  created_at?: string;
+}
+
+function getAvailabilityDay(
+  relation:
+    | AvailabilityDayRelation
+    | AvailabilityDayRelation[]
+    | null,
+) {
+  if (Array.isArray(relation)) {
+    return relation[0] ?? null;
+  }
+
+  return relation;
+}
+
+function escapeHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function normalizeSupplements(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value
+    .filter(
+      (item): item is string =>
+        typeof item === "string",
+    )
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function isValidEmail(value: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function isValidPhone(value: string) {
+  const normalized = value.replace(/[^\d+]/g, "");
+
+  return normalized.length >= 8 && normalized.length <= 16;
+}
+
+function normalizeInstagram(value: string) {
+  let normalized = value.trim();
+
+  if (!normalized) {
+    return "";
+  }
+
+  /*
+   * Accepte également une URL Instagram complète :
+   *
+   * https://instagram.com/mariedupont
+   * https://www.instagram.com/mariedupont/
+   */
+  normalized = normalized.replace(
+    /^https?:\/\/(www\.)?instagram\.com\//i,
+    "",
+  );
+
+  /*
+   * Supprime :
+   * - @ éventuel
+   * - slash final
+   * - query string
+   * - fragment
+   */
+  normalized = normalized
+    .split(/[/?#]/)[0]
+    .replace(/^@/, "")
+    .trim();
+
+  if (!normalized) {
+    return "";
+  }
+
+  return `@${normalized}`;
+}
+
+function isValidInstagram(value: string) {
+  /*
+   * Instagram est facultatif.
+   */
+  if (!value) {
+    return true;
+  }
+
+  const username = value.replace(/^@/, "");
+
+  /*
+   * Instagram :
+   * - maximum 30 caractères
+   * - lettres
+   * - chiffres
+   * - points
+   * - underscores
+   */
+  return /^[A-Za-z0-9._]{1,30}$/.test(username);
+}
+
+function formatPrice(price?: number | null) {
+  if (typeof price !== "number") {
+    return "À confirmer";
+  }
+
+  return new Intl.NumberFormat("fr-FR", {
+    style: "currency",
+    currency: "EUR",
+  }).format(price);
+}
+
+function getTimeZoneOffsetMilliseconds(
+  date: Date,
+  timeZone: string,
+) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+
+  const values = Object.fromEntries(
+    parts
+      .filter((part) => part.type !== "literal")
+      .map((part) => [part.type, part.value]),
+  );
+
+  const utcEquivalent = Date.UTC(
+    Number(values.year),
+    Number(values.month) - 1,
+    Number(values.day),
+    Number(values.hour),
+    Number(values.minute),
+    Number(values.second),
+  );
+
+  return utcEquivalent - date.getTime();
+}
+
+function parisDateTimeToDate(
+  availabilityDate: string,
+  startTime: string,
+) {
+  const [year, month, day] = availabilityDate
+    .split("-")
+    .map(Number);
+
+  const normalizedTime = startTime
+    .split("+")[0]
+    .split("Z")[0];
+
+  const [hour = 0, minute = 0, second = 0] =
+    normalizedTime
+      .split(":")
+      .map((value) => Number.parseInt(value, 10));
+
+  if (
+    !year ||
+    !month ||
+    !day ||
+    Number.isNaN(hour) ||
+    Number.isNaN(minute) ||
+    Number.isNaN(second)
+  ) {
+    throw new Error("INVALID_APPOINTMENT_DATE");
+  }
+
+  const guessedUtcDate = new Date(
+    Date.UTC(
+      year,
+      month - 1,
+      day,
+      hour,
+      minute,
+      second,
+    ),
+  );
+
+  const firstOffset = getTimeZoneOffsetMilliseconds(
+    guessedUtcDate,
+    SALON_TIME_ZONE,
+  );
+
+  let utcTimestamp =
+    guessedUtcDate.getTime() - firstOffset;
+
+  const correctedDate = new Date(utcTimestamp);
+
+  const correctedOffset =
+    getTimeZoneOffsetMilliseconds(
+      correctedDate,
+      SALON_TIME_ZONE,
+    );
+
+  if (correctedOffset !== firstOffset) {
+    utcTimestamp =
+      guessedUtcDate.getTime() - correctedOffset;
+  }
+
+  return new Date(utcTimestamp);
+}
+
+function formatAppointmentDate(date: Date) {
+  return new Intl.DateTimeFormat("fr-FR", {
+    timeZone: SALON_TIME_ZONE,
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date);
+}
+
+function formatAppointmentTime(date: Date) {
+  return new Intl.DateTimeFormat("fr-FR", {
+    timeZone: SALON_TIME_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
+function createNoStoreResponse(
+  body: Record<string, unknown>,
+  status: number,
+) {
+  return NextResponse.json(body, {
+    status,
+    headers: {
+      "Cache-Control":
+        "no-store, no-cache, must-revalidate",
+    },
+  });
+}
+
+export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { name, email, phone, service, date } = body;
+    let body: BookingRequestBody;
 
-    const formattedDate = new Date(date).toLocaleString('fr-FR', {
-      dateStyle: 'long',
-      timeStyle: 'short',
-    });
+    try {
+      body =
+        (await request.json()) as BookingRequestBody;
+    } catch {
+      return createNoStoreResponse(
+        {
+          success: false,
+          message:
+            "Les données envoyées sont invalides.",
+        },
+        400,
+      );
+    }
 
-    // 1. NOTIFICATION PAR MAIL POUR TOI (NEEMA)
-    await resend.emails.send({
-      from: 'JKM Neema rdv@resend.dev',
-      to: 'votre-email-personnel@gmail.com', // Remplace par ton adresse mail de gestion
-      subject: `⏳ [En Attente] Nouveau RDV - ${name}`,
-      html: `
-        <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
-          <h2 style="color: #b0936b; border-bottom: 2px solid #b0936b; padding-bottom: 10px;">Demande de réservation JKM NEEMA</h2>
-          <p style="font-size: 15px;">Une cliente souhaite bloquer un créneau. Vérifie ton agenda avant de lui valider :</p>
-          <table style="width: 100%; border-collapse: collapse; margin-top: 20px;">
-            <tr><td style="padding: 8px 0; font-weight: bold; color: #555; width: 140px;">Cliente :</td><td>${name}</td></tr>
-            <tr><td style="padding: 8px 0; font-weight: bold; color: #555;">Prestation :</td><td style="text-transform: capitalize;">${service}</td></tr>
-            <tr><td style="padding: 8px 0; font-weight: bold; color: #555;">Date et Heure :</td><td style="font-weight: bold; color: #b0936b;">${formattedDate}</td></tr>
-            <tr><td style="padding: 8px 0; font-weight: bold; color: #555;">Téléphone :</td><td><a href="tel:${phone}">${phone}</a></td></tr>
-            <tr><td style="padding: 8px 0; font-weight: bold; color: #555;">Email :</td><td>${email}</td></tr>
-          </table>
-          <p style="margin-top: 30px; font-size: 13px; color: #444; background: #fdf2e9; padding: 10px; border-left: 4px solid #e67e22;">
-            💡 <strong>Action requise :</strong> Contacte la cliente par SMS ou e-mail pour confirmer la disponibilité définitive et lui transmettre l'adresse.
+    const {
+      slotId,
+      customerName,
+      customerEmail,
+      customerPhone,
+      customerInstagram = "",
+      service,
+      optionName = "",
+      estimatedPrice = null,
+      customerMessage = "",
+    } = body;
+
+    const supplements = normalizeSupplements(
+      body.supplements,
+    );
+
+    if (
+      !slotId?.trim() ||
+      !customerName?.trim() ||
+      !customerEmail?.trim() ||
+      !customerPhone?.trim() ||
+      !service?.trim()
+    ) {
+      return createNoStoreResponse(
+        {
+          success: false,
+          message:
+            "Veuillez remplir tous les champs obligatoires.",
+        },
+        400,
+      );
+    }
+
+    const normalizedSlotId = slotId.trim();
+    const normalizedName = customerName.trim();
+
+    const normalizedEmail = customerEmail
+      .trim()
+      .toLowerCase();
+
+    const normalizedPhone = customerPhone.trim();
+
+    const normalizedInstagram =
+      normalizeInstagram(customerInstagram);
+
+    const normalizedService = service.trim();
+    const normalizedOption = optionName.trim();
+    const normalizedMessage = customerMessage.trim();
+
+    if (!isValidEmail(normalizedEmail)) {
+      return createNoStoreResponse(
+        {
+          success: false,
+          message:
+            "L’adresse e-mail n’est pas valide.",
+        },
+        400,
+      );
+    }
+
+    if (!isValidPhone(normalizedPhone)) {
+      return createNoStoreResponse(
+        {
+          success: false,
+          message:
+            "Le numéro de téléphone n’est pas valide.",
+        },
+        400,
+      );
+    }
+
+    if (!isValidInstagram(normalizedInstagram)) {
+      return createNoStoreResponse(
+        {
+          success: false,
+          message:
+            "Le nom d’utilisateur Instagram n’est pas valide.",
+        },
+        400,
+      );
+    }
+
+    if (
+      estimatedPrice !== null &&
+      (
+        typeof estimatedPrice !== "number" ||
+        !Number.isFinite(estimatedPrice) ||
+        estimatedPrice < 0
+      )
+    ) {
+      return createNoStoreResponse(
+        {
+          success: false,
+          message:
+            "Le prix estimé transmis est invalide.",
+        },
+        400,
+      );
+    }
+
+    /*
+     * Cette première lecture sert à afficher la date dans les
+     * e-mails. La protection réelle contre les doubles
+     * réservations est effectuée dans la fonction SQL.
+     */
+    const {
+      data: slotData,
+      error: slotError,
+    } = await supabaseAdmin
+      .from("appointment_slots")
+      .select(`
+        id,
+        start_time,
+        status,
+        availability_days!inner (
+          availability_date,
+          is_available
+        )
+      `)
+      .eq("id", normalizedSlotId)
+      .maybeSingle();
+
+    if (slotError) {
+      console.error(
+        "Erreur récupération du créneau :",
+        {
+          message: slotError.message,
+          code: slotError.code,
+          details: slotError.details,
+          hint: slotError.hint,
+        },
+      );
+
+      return createNoStoreResponse(
+        {
+          success: false,
+          message:
+            "Impossible de vérifier ce créneau.",
+        },
+        500,
+      );
+    }
+
+    if (!slotData) {
+      return createNoStoreResponse(
+        {
+          success: false,
+          code: "SLOT_NOT_FOUND",
+          message:
+            "Ce créneau n’existe plus.",
+        },
+        404,
+      );
+    }
+
+    const slot =
+      slotData as unknown as AppointmentSlotRow;
+
+    const availabilityDay = getAvailabilityDay(
+      slot.availability_days,
+    );
+
+    if (
+      !availabilityDay ||
+      !availabilityDay.is_available ||
+      slot.status !== "available"
+    ) {
+      return createNoStoreResponse(
+        {
+          success: false,
+          code: "SLOT_UNAVAILABLE",
+          message:
+            "Ce créneau n’est plus disponible.",
+        },
+        409,
+      );
+    }
+
+    let appointmentDate: Date;
+
+    try {
+      appointmentDate = parisDateTimeToDate(
+        availabilityDay.availability_date,
+        slot.start_time,
+      );
+    } catch (conversionError) {
+      console.error(
+        "Date du rendez-vous invalide :",
+        conversionError,
+      );
+
+      return createNoStoreResponse(
+        {
+          success: false,
+          message:
+            "La date associée à ce créneau est invalide.",
+        },
+        500,
+      );
+    }
+
+    if (
+      Number.isNaN(appointmentDate.getTime()) ||
+      appointmentDate.getTime() <= Date.now()
+    ) {
+      return createNoStoreResponse(
+        {
+          success: false,
+          code: "SLOT_UNAVAILABLE",
+          message:
+            "Ce créneau n’est plus disponible.",
+        },
+        409,
+      );
+    }
+
+    /*
+     * IMPORTANT :
+     *
+     * On ne transmet pas Instagram à ce RPC pour l'instant,
+     * afin de ne pas casser la fonction SQL existante.
+     */
+    const {
+      data: bookingData,
+      error: bookingError,
+    } = await supabaseAdmin.rpc(
+      "create_appointment_booking",
+      {
+        requested_slot_id: normalizedSlotId,
+        requested_customer_name: normalizedName,
+        requested_customer_email: normalizedEmail,
+        requested_customer_phone: normalizedPhone,
+        requested_service: normalizedService,
+        requested_option_name: normalizedOption,
+        requested_supplements: supplements,
+        requested_estimated_price:
+          estimatedPrice ?? null,
+        requested_customer_message:
+          normalizedMessage,
+      },
+    );
+
+    if (bookingError) {
+      console.error(
+        "Erreur create_appointment_booking :",
+        {
+          message: bookingError.message,
+          code: bookingError.code,
+          details: bookingError.details,
+          hint: bookingError.hint,
+        },
+      );
+
+      const errorMessage =
+        bookingError.message.toUpperCase();
+
+      if (
+        errorMessage.includes("SLOT_UNAVAILABLE") ||
+        errorMessage.includes(
+          "SLOT_ALREADY_BOOKED",
+        ) ||
+        bookingError.code === "23505"
+      ) {
+        return createNoStoreResponse(
+          {
+            success: false,
+            code: "SLOT_UNAVAILABLE",
+            message:
+              "Ce créneau vient d’être réservé. Veuillez en choisir un autre.",
+          },
+          409,
+        );
+      }
+
+      if (
+        errorMessage.includes("SLOT_NOT_FOUND")
+      ) {
+        return createNoStoreResponse(
+          {
+            success: false,
+            code: "SLOT_NOT_FOUND",
+            message:
+              "Ce créneau n’existe plus.",
+          },
+          404,
+        );
+      }
+
+      return createNoStoreResponse(
+        {
+          success: false,
+          message:
+            "Impossible d’enregistrer la réservation.",
+        },
+        500,
+      );
+    }
+
+    const booking = (
+      Array.isArray(bookingData)
+        ? bookingData[0]
+        : bookingData
+    ) as CreatedBooking | null;
+
+    if (!booking?.id) {
+      console.error(
+        "Réservation créée sans référence :",
+        bookingData,
+      );
+
+      return createNoStoreResponse(
+        {
+          success: false,
+          message:
+            "La réservation a été créée, mais sa référence est introuvable.",
+        },
+        500,
+      );
+    }
+
+    /*
+     * Enregistrement Instagram.
+     *
+     * La réservation principale est déjà créée.
+     * Si l'enregistrement Instagram échoue, cela
+     * ne doit pas annuler la réservation.
+     */
+    if (normalizedInstagram) {
+      const {
+        data: bookingCustomer,
+        error: instagramBookingError,
+      } = await supabaseAdmin
+        .from("bookings")
+        .update({
+          customer_instagram: normalizedInstagram,
+        })
+        .eq("id", booking.id)
+        .select("customer_id")
+        .maybeSingle();
+
+      if (instagramBookingError) {
+        console.error(
+          "Erreur enregistrement Instagram réservation :",
+          {
+            message: instagramBookingError.message,
+            code: instagramBookingError.code,
+            details: instagramBookingError.details,
+            hint: instagramBookingError.hint,
+          },
+        );
+      } else if (bookingCustomer?.customer_id) {
+        const {
+          error: instagramCustomerError,
+        } = await supabaseAdmin
+          .from("customers")
+          .update({
+            instagram: normalizedInstagram,
+          })
+          .eq(
+            "id",
+            bookingCustomer.customer_id,
+          );
+
+        if (instagramCustomerError) {
+          console.error(
+            "Erreur synchronisation Instagram cliente :",
+            {
+              message:
+                instagramCustomerError.message,
+              code: instagramCustomerError.code,
+              details:
+                instagramCustomerError.details,
+              hint: instagramCustomerError.hint,
+            },
+          );
+        }
+      }
+    }
+
+    const appointmentDateText =
+      formatAppointmentDate(appointmentDate);
+
+    const appointmentTimeText =
+      formatAppointmentTime(appointmentDate);
+
+    const estimatedPriceText =
+      formatPrice(estimatedPrice);
+
+    const safeName = escapeHtml(normalizedName);
+    const safeEmail = escapeHtml(normalizedEmail);
+    const safePhone = escapeHtml(normalizedPhone);
+
+    const safeInstagram = escapeHtml(
+      normalizedInstagram,
+    );
+
+    const safeService = escapeHtml(
+      normalizedService,
+    );
+
+    const safeOption = escapeHtml(
+      normalizedOption,
+    );
+
+    const safeMessage = escapeHtml(
+      normalizedMessage,
+    );
+
+    const safeSupplements =
+      supplements.map(escapeHtml);
+
+    /*
+     * Une erreur d'e-mail ne doit pas annuler la réservation.
+     * La réservation est déjà enregistrée en base.
+     */
+
+    const apiKey = process.env.RESEND_API_KEY;
+
+    const fromEmail =
+      process.env.RESEND_FROM_EMAIL;
+
+    const bookingTo = process.env.BOOKING_TO;
+
+    if (!apiKey || !fromEmail || !bookingTo) {
+      console.warn(
+        "E-mails non envoyés : vérifiez RESEND_API_KEY, RESEND_FROM_EMAIL et BOOKING_TO.",
+      );
+    } else {
+      const resend = new Resend(apiKey);
+
+      const supplementsHtml =
+        safeSupplements.length > 0
+          ? `
+            <p>
+              <strong>Suppléments :</strong>
+              ${safeSupplements.join(", ")}
+            </p>
+          `
+          : "";
+
+      const optionHtml = safeOption
+        ? `
+          <p>
+            <strong>Option :</strong>
+            ${safeOption}
           </p>
-        </div>
-      `,
-    });
+        `
+        : "";
 
-    // 2. MAIL AUTOMATIQUE DE SUIVI POUR LA CLIENTE
-    await resend.emails.send({
-      from: 'JKM Neema rdv@resend.dev',
-      to: email,
-      subject: `⏳ JKM NEEMA - Demande de réservation en cours`,
-      html: `
-        <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
-          <div style="text-align: center; margin-bottom: 20px;">
-            <h2 style="color: #b0936b; margin-bottom: 5px;">Merci pour votre demande, ${name} ✨</h2>
-            <p style="color: #666; font-size: 14px; margin-top: 0;">Votre demande de créneau a bien été enregistrée.</p>
-          </div>
-          
-          <div style="background: white; padding: 20px; border-radius: 6px; border: 1px solid #eef; margin-bottom: 20px;">
-            <h3 style="color: #333; margin-top: 0; border-bottom: 1px solid #eee; padding-bottom: 8px;">Récapitulatif de votre demande</h3>
-            <p><strong>Prestation demandée :</strong> <span style="text-transform: capitalize;">${service}</span></p>
-            <p><strong>Date et Heure souhaitées :</strong> ${formattedDate}</p>
-          </div>
-
-          <div style="background: #f4f4f5; padding: 15px; border-radius: 6px; text-align: center; font-size: 14px; color: #333;">
-            <strong>💬 Quelle est la prochaine étape ?</strong><br />
-            Neema consulte ses disponibilités. Si le créneau est disponible, vous recevrez très vite un message de validation définitive contenant <strong>l'adresse exacte de notre studio privé</strong>.
-          </div>
-
-          <p style="margin-top: 30px; font-size: 11px; color: #aaa; text-align: center;">
-            À très bientôt,<br /><strong>JKM NEEMA</strong>
+      const messageHtml = safeMessage
+        ? `
+          <p>
+            <strong>Message :</strong><br />
+            ${safeMessage}
           </p>
-        </div>
-      `,
-    });
+        `
+        : "";
 
-    return NextResponse.json({ success: true }, { status: 200 });
+      const instagramUsername =
+        normalizedInstagram.replace(/^@/, "");
+
+      const instagramHtml = safeInstagram
+        ? `
+          <p>
+            <strong>Instagram :</strong>
+            <a
+              href="https://www.instagram.com/${encodeURIComponent(
+                instagramUsername,
+              )}/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              ${safeInstagram}
+            </a>
+          </p>
+        `
+        : "";
+
+      try {
+        const {
+          data: clientEmailData,
+          error: clientEmailError,
+        } = await resend.emails.send({
+          from: fromEmail,
+          to: [normalizedEmail],
+          subject:
+            "Confirmation de votre réservation — JKM NEEMA",
+          html: `
+            <div style="margin:0;background:#0b0b0b;padding:32px 16px;font-family:Arial,sans-serif;color:#f7f1e8">
+              <div style="max-width:620px;margin:0 auto;border:1px solid #b99769;background:#111;padding:34px">
+                <p style="margin:0 0 10px;color:#cdae82;font-size:12px;letter-spacing:3px;text-transform:uppercase">
+                  JKM NEEMA
+                </p>
+
+                <h1 style="margin:0 0 24px;font-size:28px;font-weight:500">
+                  Votre demande de réservation a bien été reçue
+                </h1>
+
+                <p>Bonjour ${safeName},</p>
+
+                <p>
+                  Merci pour votre confiance. Votre demande de rendez-vous a bien été enregistrée.
+                </p>
+
+                <div style="margin:26px 0;padding:22px;border:1px solid #403528;background:#171410">
+                  <p>
+                    <strong>Date :</strong>
+                    ${appointmentDateText}
+                  </p>
+
+                  <p>
+                    <strong>Heure :</strong>
+                    ${appointmentTimeText}
+                  </p>
+
+                  <p>
+                    <strong>Prestation :</strong>
+                    ${safeService}
+                  </p>
+
+                  ${optionHtml}
+                  ${supplementsHtml}
+
+                  <p>
+                    <strong>Prix estimé :</strong>
+                    ${estimatedPriceText}
+                  </p>
+
+                  <p>
+                    <strong>Référence :</strong>
+                    ${booking.id}
+                  </p>
+                </div>
+
+                <p>
+                  Vous recevrez un nouvel e-mail lorsque votre rendez-vous sera confirmé.
+                </p>
+
+                <p style="margin-top:28px;color:#cdae82">
+                  À très bientôt,<br />
+                  JKM NEEMA
+                </p>
+              </div>
+            </div>
+          `,
+        });
+
+        if (clientEmailError) {
+          console.error(
+            "Erreur e-mail cliente :",
+            clientEmailError,
+          );
+        } else {
+          console.log(
+            "E-mail cliente envoyé :",
+            {
+              id: clientEmailData?.id,
+              to: normalizedEmail,
+            },
+          );
+        }
+      } catch (clientEmailException) {
+        console.error(
+          "Exception e-mail cliente :",
+          clientEmailException,
+        );
+      }
+
+      try {
+        const {
+          data: adminEmailData,
+          error: adminEmailError,
+        } = await resend.emails.send({
+          from: fromEmail,
+          to: [bookingTo],
+          replyTo: normalizedEmail,
+          subject: `Nouvelle réservation — ${normalizedName}`,
+          html: `
+            <div style="margin:0;background:#f4f0e9;padding:32px 16px;font-family:Arial,sans-serif;color:#1b1b1b">
+              <div style="max-width:650px;margin:0 auto;background:#fff;padding:34px;border-top:5px solid #b99769">
+                <p style="margin:0 0 10px;color:#9a7546;font-size:12px;letter-spacing:3px;text-transform:uppercase">
+                  JKM NEEMA — Nouvelle réservation
+                </p>
+
+                <h1 style="margin:0 0 24px;font-size:28px">
+                  ${safeName}
+                </h1>
+
+                <div style="padding:20px;background:#f8f5f0">
+                  <p>
+                    <strong>Date :</strong>
+                    ${appointmentDateText}
+                  </p>
+
+                  <p>
+                    <strong>Heure :</strong>
+                    ${appointmentTimeText}
+                  </p>
+
+                  <p>
+                    <strong>Prestation :</strong>
+                    ${safeService}
+                  </p>
+
+                  ${optionHtml}
+                  ${supplementsHtml}
+
+                  <p>
+                    <strong>Prix estimé :</strong>
+                    ${estimatedPriceText}
+                  </p>
+                </div>
+
+                <h2 style="margin-top:28px;font-size:18px">
+                  Coordonnées
+                </h2>
+
+                <p>
+                  <strong>Téléphone :</strong>
+                  <a href="tel:${safePhone}">
+                    ${safePhone}
+                  </a>
+                </p>
+
+                <p>
+                  <strong>E-mail :</strong>
+                  <a href="mailto:${safeEmail}">
+                    ${safeEmail}
+                  </a>
+                </p>
+
+                ${instagramHtml}
+
+                ${messageHtml}
+
+                <p style="margin-top:26px;color:#666">
+                  Référence : ${booking.id}
+                </p>
+              </div>
+            </div>
+          `,
+        });
+
+        if (adminEmailError) {
+          console.error(
+            "Erreur e-mail administratrice :",
+            adminEmailError,
+          );
+        } else {
+          console.log(
+            "E-mail administratrice envoyé :",
+            {
+              id: adminEmailData?.id,
+              to: bookingTo,
+            },
+          );
+        }
+      } catch (adminEmailException) {
+        console.error(
+          "Exception e-mail administratrice :",
+          adminEmailException,
+        );
+      }
+    }
+
+    return createNoStoreResponse(
+      {
+        success: true,
+        message:
+          "Votre demande de réservation a bien été enregistrée.",
+        booking: {
+          id: booking.id,
+          slotId:
+            booking.appointment_slot_id ??
+            normalizedSlotId,
+          status: booking.status ?? "pending",
+          createdAt: booking.created_at,
+        },
+      },
+      201,
+    );
   } catch (error) {
-    return NextResponse.json({ success: false, error: "Erreur d'envoi" }, { status: 500 });
+    console.error(
+      "Erreur inattendue dans /api/booking :",
+      error,
+    );
+
+    return createNoStoreResponse(
+      {
+        success: false,
+        message:
+          "Une erreur interne est survenue.",
+      },
+      500,
+    );
   }
 }
