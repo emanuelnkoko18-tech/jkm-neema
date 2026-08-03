@@ -3,26 +3,38 @@ type DashboardHeaderProps = {
 };
 
 function formatCurrentDate(date: Date) {
-  return new Intl.DateTimeFormat("fr-FR", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "Europe/Paris",
-  }).format(date);
-}
-
-function getGreeting(date: Date) {
-  const hourString = new Intl.DateTimeFormat(
+  return new Intl.DateTimeFormat(
     "fr-FR",
     {
-      hour: "2-digit",
-      hour12: false,
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
       timeZone: "Europe/Paris",
     },
   ).format(date);
+}
 
-  const hour = Number(hourString);
+function getGreeting(date: Date) {
+  const parts =
+    new Intl.DateTimeFormat(
+      "fr-FR",
+      {
+        hour: "2-digit",
+        hourCycle: "h23",
+        timeZone: "Europe/Paris",
+      },
+    ).formatToParts(date);
+
+  const hourPart =
+    parts.find(
+      (part) =>
+        part.type === "hour",
+    );
+
+  const hour = Number(
+    hourPart?.value ?? "0",
+  );
 
   if (hour < 12) {
     return "Bonjour";
@@ -38,8 +50,13 @@ function getGreeting(date: Date) {
 export default function DashboardHeader({
   currentDate,
 }: DashboardHeaderProps) {
-  const greeting = getGreeting(currentDate);
-  const dateLabel = formatCurrentDate(currentDate);
+  const greeting =
+    getGreeting(currentDate);
+
+  const dateLabel =
+    formatCurrentDate(
+      currentDate,
+    );
 
   return (
     <section className="relative overflow-hidden rounded-3xl border border-[#292929] bg-[#111111] p-6 shadow-2xl shadow-black/30 sm:p-8">
