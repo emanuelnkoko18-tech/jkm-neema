@@ -12,7 +12,7 @@ const navigationLinks = [
   { label: 'Accueil', href: '#accueil' },
   { label: 'Lookbook', href: '#lookbook' },
   { label: 'Prestations', href: '#prestations' },
-  { label: 'À propos', href: '#a-propos' },
+  { label: 'À propos', href: '#about' },
   { label: 'FAQ', href: '#faq' },
 ];
 
