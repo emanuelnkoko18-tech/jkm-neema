@@ -73,9 +73,9 @@ export async function POST(
      * 2. variable CONTACT_TO_EMAIL
      */
     const recipient =
-      salonSettings.email ||
-      process.env.CONTACT_TO_EMAIL;
+  process.env.CONTACT_TO_EMAIL?.trim();
 
+console.log("CONTACT_TO_EMAIL configuré :", Boolean(recipient));
     if (!recipient) {
       console.error(
         "Aucun e-mail destinataire configuré pour le formulaire de contact.",

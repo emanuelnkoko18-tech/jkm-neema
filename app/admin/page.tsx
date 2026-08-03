@@ -21,6 +21,9 @@ import type {
   DashboardStatsData,
 } from "./dashboard/types";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 function getSingleRelation<T>(
   relation: T | T[] | null,
 ): T | null {
