@@ -322,7 +322,7 @@ export default async function AdminServicesPage({
                     </Link>
 
                     <Link
-                      href={`/admin/prestations/${hairstyle.id}/preview`}
+                      href={`/#prestations/${hairstyle.id}/preview`}
                       className="inline-flex min-h-11 items-center justify-center border border-white/10 px-4 text-xs text-white/50 transition hover:border-white/30 hover:text-white"
                     >
                       Voir
