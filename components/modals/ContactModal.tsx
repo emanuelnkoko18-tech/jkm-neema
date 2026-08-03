@@ -132,18 +132,18 @@ export default function ContactModal({
               </label>
 
               <input
-                id="contact-name"
-                type="text"
-                required
-                value={contactData.name}
-                onChange={(event) =>
-                  setContactData((current) => ({
-                    ...current,
-                    name: event.target.value,
-                  }))
-                }
-                className="w-full border border-zinc-800 bg-[#1A1A1A] p-4 text-white outline-none transition focus:border-[#c5a880]"
-              />
+  id="contact-name"
+  type="text"
+  required
+  value={contactData.name}
+  onChange={(event) =>
+    setContactData((current) => ({
+      ...current,
+      name: event.target.value,
+    }))
+  }
+  className="w-full border border-zinc-800 bg-[#1A1A1A] p-4 text-base text-white outline-none transition focus:border-[#c5a880]"
+/>
             </div>
 
             <div>
@@ -154,19 +154,19 @@ export default function ContactModal({
                 Votre e-mail
               </label>
 
-              <input
-                id="contact-email"
-                type="email"
-                required
-                value={contactData.email}
-                onChange={(event) =>
-                  setContactData((current) => ({
-                    ...current,
-                    email: event.target.value,
-                  }))
-                }
-                className="w-full border border-zinc-800 bg-[#1A1A1A] p-4 text-white outline-none transition focus:border-[#c5a880]"
-              />
+             <input
+  id="contact-email"
+  type="email"
+  required
+  value={contactData.email}
+  onChange={(event) =>
+    setContactData((current) => ({
+      ...current,
+      email: event.target.value,
+    }))
+  }
+  className="w-full border border-zinc-800 bg-[#1A1A1A] p-4 text-base text-white outline-none transition focus:border-[#c5a880]"
+/>
             </div>
 
             <div>
@@ -178,19 +178,19 @@ export default function ContactModal({
               </label>
 
               <input
-                id="contact-subject"
-                type="text"
-                required
-                placeholder="Ex : question sur une prestation..."
-                value={contactData.subject}
-                onChange={(event) =>
-                  setContactData((current) => ({
-                    ...current,
-                    subject: event.target.value,
-                  }))
-                }
-                className="w-full border border-zinc-800 bg-[#1A1A1A] p-4 text-xs text-white outline-none transition placeholder:text-zinc-600 focus:border-[#c5a880]"
-              />
+  id="contact-subject"
+  type="text"
+  required
+  placeholder="Ex : question sur une prestation..."
+  value={contactData.subject}
+  onChange={(event) =>
+    setContactData((current) => ({
+      ...current,
+      subject: event.target.value,
+    }))
+  }
+  className="w-full border border-zinc-800 bg-[#1A1A1A] p-4 text-base text-white outline-none transition placeholder:text-zinc-600 focus:border-[#c5a880]"
+/>
             </div>
 
             <div>
@@ -201,20 +201,20 @@ export default function ContactModal({
                 Votre message
               </label>
 
-              <textarea
-                id="contact-message"
-                rows={4}
-                required
-                placeholder="Écrivez votre texte ici..."
-                value={contactData.message}
-                onChange={(event) =>
-                  setContactData((current) => ({
-                    ...current,
-                    message: event.target.value,
-                  }))
-                }
-                className="w-full resize-none border border-zinc-800 bg-[#1A1A1A] p-4 text-xs text-white outline-none transition placeholder:text-zinc-600 focus:border-[#c5a880]"
-              />
+             <textarea
+  id="contact-message"
+  rows={4}
+  required
+  placeholder="Écrivez votre texte ici..."
+  value={contactData.message}
+  onChange={(event) =>
+    setContactData((current) => ({
+      ...current,
+      message: event.target.value,
+    }))
+  }
+  className="w-full resize-none border border-zinc-800 bg-[#1A1A1A] p-4 text-base text-white outline-none transition placeholder:text-zinc-600 focus:border-[#c5a880]"
+/>
             </div>
 
             {contactStatus === 'error' && (

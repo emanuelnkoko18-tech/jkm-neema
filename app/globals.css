@@ -59,4 +59,11 @@ html {
     transform: none !important;
     transition: none !important;
   }
+  @media (max-width: 768px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
 }
