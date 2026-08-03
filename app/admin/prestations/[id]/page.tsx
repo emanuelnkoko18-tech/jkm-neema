@@ -25,6 +25,7 @@ type Price = {
   price: number | string;
   price_prefix: string | null;
   duration: string | null;
+  image: string | null;
   position: number;
   is_active: boolean;
 };
@@ -136,15 +137,16 @@ export default async function EditHairstylePage({
         category_id,
         is_active,
         position,
-        hairstyle_prices (
-          id,
-          label,
-          price,
-          price_prefix,
-          duration,
-          position,
-          is_active
-        ),
+       hairstyle_prices (
+        id,
+        label,
+        price,
+        price_prefix,
+        duration,
+        image,
+        position,
+        is_active
+       ),
         hairstyle_supplements (
           id,
           label,

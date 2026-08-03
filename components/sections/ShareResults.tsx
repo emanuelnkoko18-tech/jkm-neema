@@ -1,9 +1,8 @@
 import Image from "next/image";
+import { FaInstagram } from "react-icons/fa";
 
 interface ShareResultsProps {
   instagram: string;
-  tiktok: string;
-  whatsapp: string;
 }
 
 function getInstagramUrl(
@@ -13,56 +12,18 @@ function getInstagramUrl(
     .trim()
     .replace(/^@/, "");
 
-  return username
-    ? `https://www.instagram.com/${username}/`
-    : null;
-}
-
-function getTikTokUrl(
-  value: string,
-) {
-  const username = value
-    .trim()
-    .replace(/^@/, "");
-
-  return username
-    ? `https://www.tiktok.com/@${username}`
-    : null;
-}
-
-function getWhatsAppUrl(
-  value: string,
-) {
-  const number = value.replace(
-    /\D/g,
-    "",
-  );
-
-  if (!number) {
+  if (!username) {
     return null;
   }
 
-  const message =
-    "Bonjour JKM Neema, je vous envoie le résultat de ma coiffure. 😊";
-
-  return `https://wa.me/${number}?text=${encodeURIComponent(
-    message,
-  )}`;
+  return `https://www.instagram.com/${username}/`;
 }
 
 export default function ShareResults({
   instagram,
-  tiktok,
-  whatsapp,
 }: ShareResultsProps) {
   const instagramUrl =
     getInstagramUrl(instagram);
-
-  const tiktokUrl =
-    getTikTokUrl(tiktok);
-
-  const whatsappUrl =
-    getWhatsAppUrl(whatsapp);
 
   return (
     <section className="bg-[#E9E1D8] px-6 py-20 text-[#1A1412] md:py-28">
@@ -82,7 +43,7 @@ export default function ShareResults({
             et taguez-nous
           </h2>
 
-          <p className="mx-auto mt-7 max-w-xl text-sm leading-7 text-[#5E514A] lg:mx-0 md:text-base">
+          <p className="mx-auto mt-7 max-w-xl text-sm leading-7 text-[#5E514A] md:text-base lg:mx-0">
             Votre coiffure mérite
             d&apos;être mise en valeur.
             Partagez votre résultat sur
@@ -92,40 +53,22 @@ export default function ShareResults({
             galerie.
           </p>
 
-          <div className="mt-9 flex flex-col justify-center gap-4 sm:flex-row sm:flex-wrap lg:justify-start">
-            {instagramUrl && (
+          {instagramUrl && (
+            <div className="mt-9 flex justify-center lg:justify-start">
               <a
                 href={instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center bg-[#1A1412] px-7 py-4 text-xs font-bold uppercase tracking-[0.18em] text-white transition hover:bg-[#342923]"
+                className="inline-flex items-center justify-center gap-3 bg-[#1A1412] px-8 py-4 text-xs font-bold uppercase tracking-[0.18em] text-white transition hover:bg-[#342923]"
               >
+                <FaInstagram
+                  size={18}
+                />
+
                 Nous taguer sur Instagram
               </a>
-            )}
-
-            {tiktokUrl && (
-              <a
-                href={tiktokUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center border border-white/15 bg-black px-7 py-4 text-xs font-bold uppercase tracking-[0.18em] text-white transition hover:border-[#c9a46c] hover:bg-[#1A1412]"
-              >
-                Voir notre TikTok
-              </a>
-            )}
-
-            {whatsappUrl && (
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center rounded-full bg-[#c9a46c] px-8 py-4 text-sm font-semibold text-white transition hover:bg-[#b88d50]"
-              >
-                Envoyer une photo
-              </a>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         <div className="relative mx-auto w-52 sm:w-60 md:w-72 lg:max-w-sm">

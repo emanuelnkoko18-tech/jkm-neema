@@ -23,11 +23,15 @@ const navigationItems = [
     href: "/admin/prestations",
   },
   {
-  label: "Lookbook",
-  href: "/admin/lookbook",
-},
+    label: "Lookbook",
+    href: "/admin/lookbook",
+  },
   {
-    label: "Paramètres",
+    label: "Avis",
+    href: "/admin/avis",
+  },
+  {
+    label: "Salon",
     href: "/admin/salon",
   },
 ];

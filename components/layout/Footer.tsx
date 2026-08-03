@@ -5,7 +5,6 @@ import Image from "next/image";
 import {
   FaInstagram,
   FaTiktok,
-  FaWhatsapp,
 } from "react-icons/fa";
 
 import type {
@@ -14,7 +13,6 @@ import type {
 
 interface FooterProps {
   onContactOpen: () => void;
-
   salonSettings: PublicSalonSettings;
 }
 
@@ -42,19 +40,6 @@ function getTikTokUrl(
     : null;
 }
 
-function getWhatsAppUrl(
-  whatsapp: string,
-) {
-  const number = whatsapp.replace(
-    /\D/g,
-    "",
-  );
-
-  return number
-    ? `https://wa.me/${number}`
-    : null;
-}
-
 export default function Footer({
   onContactOpen,
   salonSettings,
@@ -69,18 +54,15 @@ export default function Footer({
       salonSettings.tiktok,
     );
 
-  const whatsappUrl =
-    getWhatsAppUrl(
-      salonSettings.whatsapp,
-    );
-
   return (
     <footer
       id="contact"
       className="border-t border-white/10 bg-[#12100e] px-6 py-20 text-sm text-zinc-400"
     >
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 md:grid-cols-4">
-        {/* Logo */}
+        {/* =================================
+            LOGO + RÉSEAUX
+        ================================= */}
 
         <div className="space-y-6">
           <div className="relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-black">
@@ -102,15 +84,17 @@ export default function Footer({
           </p>
 
           {(instagramUrl ||
-            tiktokUrl ||
-            whatsappUrl) && (
+            tiktokUrl) && (
             <div className="flex items-center gap-4">
+              {/* INSTAGRAM */}
+
               {instagramUrl && (
                 <a
                   href={instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Instagram"
+                  title="Instagram"
                   className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white transition hover:border-[#c5a880] hover:bg-[#c5a880] hover:text-black"
                 >
                   <FaInstagram
@@ -119,12 +103,15 @@ export default function Footer({
                 </a>
               )}
 
+              {/* TIKTOK */}
+
               {tiktokUrl && (
                 <a
                   href={tiktokUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="TikTok"
+                  title="TikTok"
                   className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white transition hover:border-[#c5a880] hover:bg-[#c5a880] hover:text-black"
                 >
                   <FaTiktok
@@ -132,25 +119,13 @@ export default function Footer({
                   />
                 </a>
               )}
-
-              {whatsappUrl && (
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="WhatsApp"
-                  className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white transition hover:border-[#c5a880] hover:bg-[#c5a880] hover:text-black"
-                >
-                  <FaWhatsapp
-                    size={20}
-                  />
-                </a>
-              )}
             </div>
           )}
         </div>
 
-        {/* Navigation */}
+        {/* =================================
+            NAVIGATION
+        ================================= */}
 
         <div className="space-y-4">
           <h4 className="text-xs font-bold uppercase tracking-[0.25em] text-white">
@@ -205,7 +180,9 @@ export default function Footer({
           </ul>
         </div>
 
-        {/* Informations */}
+        {/* =================================
+            INFORMATIONS
+        ================================= */}
 
         <div className="space-y-4">
           <h4 className="text-xs font-bold uppercase tracking-[0.25em] text-white">
@@ -234,7 +211,9 @@ export default function Footer({
           </ul>
         </div>
 
-        {/* Contact */}
+        {/* =================================
+            CONTACT
+        ================================= */}
 
         <div className="space-y-4">
           <h4 className="text-xs font-bold uppercase tracking-[0.25em] text-white">
@@ -270,13 +249,19 @@ export default function Footer({
 
           <button
             type="button"
-            onClick={onContactOpen}
+            onClick={
+              onContactOpen
+            }
             className="border border-[#c5a880] px-6 py-3 text-xs font-bold uppercase tracking-[0.2em] text-[#c5a880] transition hover:bg-[#c5a880] hover:text-black"
           >
             Nous contacter
           </button>
         </div>
       </div>
+
+      {/* =================================
+          COPYRIGHT
+      ================================= */}
 
       <div className="mx-auto mt-16 flex max-w-7xl flex-col items-center justify-between gap-4 border-t border-white/10 pt-8 text-center text-xs text-zinc-500 md:flex-row">
         <p>

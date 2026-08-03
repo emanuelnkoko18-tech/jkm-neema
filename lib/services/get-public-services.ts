@@ -13,6 +13,8 @@ type DbPrice = {
   price: number | string;
   price_prefix: string | null;
   duration: string | null;
+  image: string | null;
+  details: string[] | null;
   position: number;
   is_active: boolean;
 };
@@ -33,7 +35,9 @@ type DbHairstyle = {
   position: number;
   is_active: boolean;
   hairstyle_prices: DbPrice[] | null;
-  hairstyle_supplements: DbSupplement[] | null;
+  hairstyle_supplements:
+    | DbSupplement[]
+    | null;
 };
 
 type DbCategory = {
@@ -69,6 +73,8 @@ export async function getPublicServices(): Promise<
           price,
           price_prefix,
           duration,
+          image,
+          details,
           position,
           is_active
         ),
@@ -141,6 +147,18 @@ export async function getPublicServices(): Promise<
               duration:
                 price.duration ??
                 undefined,
+
+              image:
+                price.image ||
+                undefined,
+
+              details:
+                Array.isArray(
+                  price.details,
+                ) &&
+                price.details.length > 0
+                  ? price.details
+                  : undefined,
             }));
 
           const supplements: SupplementOption[] =
@@ -179,7 +197,7 @@ export async function getPublicServices(): Promise<
 
             image:
               hairstyle.image ||
-              "/images/photo1.jpg",
+              "/images/logo-new.png",
 
             prices,
 

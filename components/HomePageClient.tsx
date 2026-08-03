@@ -27,17 +27,21 @@ import type {
 import type {
   PublicSalonSettings,
 } from "@/lib/salon/get-public-salon-settings";
+import type {
+  PublicReview,
+} from "@/lib/reviews/get-public-reviews";
 
 interface HomePageClientProps {
   serviceCategories: ServiceCategory[];
   salonSettings: PublicSalonSettings;
+  reviews: PublicReview[];
 }
 
 export default function HomePageClient({
   serviceCategories,
   salonSettings,
-}: HomePageClientProps) {
-  const [
+  reviews,
+}: HomePageClientProps) {const [
     bookingOpen,
     setBookingOpen,
   ] = useState(false);
@@ -101,18 +105,14 @@ export default function HomePageClient({
         <Lookbook />
 
         <ShareResults
-          instagram={
-            salonSettings.instagram
-          }
-          tiktok={
-            salonSettings.tiktok
-          }
-          whatsapp={
-            salonSettings.whatsapp
-          }
-        />
+  instagram={
+    salonSettings.instagram
+  }
+/>
 
-        <Testimonials />
+        <Testimonials
+  reviews={reviews}
+/>
 
         <FAQ
           onContactOpen={() =>

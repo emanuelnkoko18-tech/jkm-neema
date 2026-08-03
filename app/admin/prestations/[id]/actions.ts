@@ -1,27 +1,62 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import {
+  revalidatePath,
+} from "next/cache";
 
-import { requireAdmin } from "@/lib/auth/require-admin";
-import { supabaseAdmin } from "@/lib/supabase-admin";
+import {
+  redirect,
+} from "next/navigation";
 
-function refreshHairstylePages(hairstyleId: string) {
-  revalidatePath("/admin/prestations");
-  revalidatePath(`/admin/prestations/${hairstyleId}`);
-  revalidatePath("/prestations");
+import {
+  requireAdmin,
+} from "@/lib/auth/require-admin";
+
+import {
+  supabaseAdmin,
+} from "@/lib/supabase-admin";
+
+function refreshHairstylePages(
+  hairstyleId: string,
+) {
+  revalidatePath("/");
+  revalidatePath(
+    "/admin/prestations",
+  );
+
+  revalidatePath(
+    `/admin/prestations/${hairstyleId}`,
+  );
+
+  revalidatePath(
+    "/prestations",
+  );
 }
 
-function getRequiredString(formData: FormData, key: string) {
-  return String(formData.get(key) ?? "").trim();
+function getRequiredString(
+  formData: FormData,
+  key: string,
+) {
+  return String(
+    formData.get(key) ?? "",
+  ).trim();
 }
 
-function getValidPrice(formData: FormData) {
-  const priceValue = getRequiredString(formData, "price");
-  const price = Number(priceValue);
+function getValidPrice(
+  formData: FormData,
+) {
+  const priceValue =
+    getRequiredString(
+      formData,
+      "price",
+    );
+
+  const price =
+    Number(priceValue);
 
   return {
     price,
+
     isValid:
       priceValue !== "" &&
       Number.isFinite(price) &&
@@ -33,21 +68,45 @@ function getValidPrice(formData: FormData) {
    PRESTATION
 ========================================================= */
 
-export async function updateHairstyle(formData: FormData) {
+export async function updateHairstyle(
+  formData: FormData,
+) {
   await requireAdmin();
 
-  const id = getRequiredString(formData, "id");
-  const name = getRequiredString(formData, "name");
-  const description = getRequiredString(
-    formData,
-    "description",
-  );
-  const categoryId = getRequiredString(
-    formData,
-    "category_id",
-  );
-  const image = getRequiredString(formData, "image");
-  const isActive = formData.get("is_active") === "on";
+  const id =
+    getRequiredString(
+      formData,
+      "id",
+    );
+
+  const name =
+    getRequiredString(
+      formData,
+      "name",
+    );
+
+  const description =
+    getRequiredString(
+      formData,
+      "description",
+    );
+
+  const categoryId =
+    getRequiredString(
+      formData,
+      "category_id",
+    );
+
+  const image =
+    getRequiredString(
+      formData,
+      "image",
+    );
+
+  const isActive =
+    formData.get(
+      "is_active",
+    ) === "on";
 
   if (!id) {
     throw new Error(
@@ -56,7 +115,9 @@ export async function updateHairstyle(formData: FormData) {
   }
 
   if (!name) {
-    redirect(`/admin/prestations/${id}?error=missing-name`);
+    redirect(
+      `/admin/prestations/${id}?error=missing-name`,
+    );
   }
 
   if (!categoryId) {
@@ -65,19 +126,28 @@ export async function updateHairstyle(formData: FormData) {
     );
   }
 
-  const supabase = supabaseAdmin;
+  const { error } =
+    await supabaseAdmin
+      .from("hairstyles")
+      .update({
+        name,
 
-  const { error } = await supabase
-    .from("hairstyles")
-    .update({
-      name,
-      description: description || null,
-      category_id: categoryId,
-      image: image || null,
-      is_active: isActive,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id);
+        description:
+          description || null,
+
+        category_id:
+          categoryId,
+
+        image:
+          image || null,
+
+        is_active:
+          isActive,
+
+        updated_at:
+          new Date().toISOString(),
+      })
+      .eq("id", id);
 
   if (error) {
     console.error(
@@ -90,34 +160,65 @@ export async function updateHairstyle(formData: FormData) {
     );
   }
 
-  refreshHairstylePages(id);
+  refreshHairstylePages(
+    id,
+  );
 
-  redirect(`/admin/prestations/${id}?success=updated`);
+  redirect(
+    `/admin/prestations/${id}?success=updated`,
+  );
 }
 
 /* =========================================================
    TARIFS
 ========================================================= */
 
-export async function createPrice(formData: FormData) {
+export async function createPrice(
+  formData: FormData,
+) {
   await requireAdmin();
 
-  const hairstyleId = getRequiredString(
-    formData,
-    "hairstyle_id",
-  );
-  const label = getRequiredString(formData, "label");
-  const pricePrefix = getRequiredString(
-    formData,
-    "price_prefix",
-  );
-  const duration = getRequiredString(
-    formData,
-    "duration",
-  );
-  const isActive = formData.get("is_active") === "on";
+  const hairstyleId =
+    getRequiredString(
+      formData,
+      "hairstyle_id",
+    );
 
-  const { price, isValid } = getValidPrice(formData);
+  const label =
+    getRequiredString(
+      formData,
+      "label",
+    );
+
+  const pricePrefix =
+    getRequiredString(
+      formData,
+      "price_prefix",
+    );
+
+  const duration =
+    getRequiredString(
+      formData,
+      "duration",
+    );
+
+  const image =
+    getRequiredString(
+      formData,
+      "image",
+    );
+
+  const isActive =
+    formData.get(
+      "is_active",
+    ) === "on";
+
+  const {
+    price,
+    isValid,
+  } = getValidPrice(
+    formData,
+  );
 
   if (!hairstyleId) {
     throw new Error(
@@ -137,16 +238,23 @@ export async function createPrice(formData: FormData) {
     );
   }
 
-  const supabase = supabaseAdmin;
-
-  const { data: lastPrice, error: positionError } =
-    await supabase
-      .from("hairstyle_prices")
-      .select("position")
-      .eq("hairstyle_id", hairstyleId)
-      .order("position", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+  const {
+    data: lastPrice,
+    error: positionError,
+  } = await supabaseAdmin
+    .from(
+      "hairstyle_prices",
+    )
+    .select("position")
+    .eq(
+      "hairstyle_id",
+      hairstyleId,
+    )
+    .order("position", {
+      ascending: false,
+    })
+    .limit(1)
+    .maybeSingle();
 
   if (positionError) {
     console.error(
@@ -155,58 +263,119 @@ export async function createPrice(formData: FormData) {
     );
   }
 
-  const nextPosition = (lastPrice?.position ?? -1) + 1;
+  const nextPosition =
+    (lastPrice?.position ??
+      -1) + 1;
 
-  const { error } = await supabase
-    .from("hairstyle_prices")
-    .insert({
-      hairstyle_id: hairstyleId,
-      label,
-      price,
-      price_prefix: pricePrefix || null,
-      duration: duration || null,
-      details: {},
-      position: nextPosition,
-      is_active: isActive,
-    });
+  const { error } =
+    await supabaseAdmin
+      .from(
+        "hairstyle_prices",
+      )
+      .insert({
+        hairstyle_id:
+          hairstyleId,
+
+        label,
+
+        price,
+
+        price_prefix:
+          pricePrefix ||
+          null,
+
+        duration:
+          duration || null,
+
+        image:
+          image || null,
+
+        details: {},
+
+        position:
+          nextPosition,
+
+        is_active:
+          isActive,
+      });
 
   if (error) {
-    console.error("Erreur création tarif :", error);
+    console.error(
+      "Erreur création tarif :",
+      error,
+    );
 
     redirect(
       `/admin/prestations/${hairstyleId}?error=create-price-failed`,
     );
   }
 
-  refreshHairstylePages(hairstyleId);
+  refreshHairstylePages(
+    hairstyleId,
+  );
 
   redirect(
     `/admin/prestations/${hairstyleId}?success=price-created`,
   );
 }
 
-export async function updatePrice(formData: FormData) {
+export async function updatePrice(
+  formData: FormData,
+) {
   await requireAdmin();
 
-  const id = getRequiredString(formData, "id");
-  const hairstyleId = getRequiredString(
-    formData,
-    "hairstyle_id",
-  );
-  const label = getRequiredString(formData, "label");
-  const pricePrefix = getRequiredString(
-    formData,
-    "price_prefix",
-  );
-  const duration = getRequiredString(
-    formData,
-    "duration",
-  );
-  const isActive = formData.get("is_active") === "on";
+  const id =
+    getRequiredString(
+      formData,
+      "id",
+    );
 
-  const { price, isValid } = getValidPrice(formData);
+  const hairstyleId =
+    getRequiredString(
+      formData,
+      "hairstyle_id",
+    );
 
-  if (!id || !hairstyleId) {
+  const label =
+    getRequiredString(
+      formData,
+      "label",
+    );
+
+  const pricePrefix =
+    getRequiredString(
+      formData,
+      "price_prefix",
+    );
+
+  const duration =
+    getRequiredString(
+      formData,
+      "duration",
+    );
+
+  const image =
+    getRequiredString(
+      formData,
+      "image",
+    );
+
+  const isActive =
+    formData.get(
+      "is_active",
+    ) === "on";
+
+  const {
+    price,
+    isValid,
+  } = getValidPrice(
+    formData,
+  );
+
+  if (
+    !id ||
+    !hairstyleId
+  ) {
     throw new Error(
       "Les identifiants du tarif sont manquants.",
     );
@@ -224,68 +393,110 @@ export async function updatePrice(formData: FormData) {
     );
   }
 
-  const supabase = supabaseAdmin;
+  const { error } =
+    await supabaseAdmin
+      .from(
+        "hairstyle_prices",
+      )
+      .update({
+        label,
 
-  const { error } = await supabase
-    .from("hairstyle_prices")
-    .update({
-      label,
-      price,
-      price_prefix: pricePrefix || null,
-      duration: duration || null,
-      is_active: isActive,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id)
-    .eq("hairstyle_id", hairstyleId);
+        price,
+
+        price_prefix:
+          pricePrefix ||
+          null,
+
+        duration:
+          duration || null,
+
+        image:
+          image || null,
+
+        is_active:
+          isActive,
+
+        updated_at:
+          new Date().toISOString(),
+      })
+      .eq("id", id)
+      .eq(
+        "hairstyle_id",
+        hairstyleId,
+      );
 
   if (error) {
-    console.error("Erreur modification tarif :", error);
+    console.error(
+      "Erreur modification tarif :",
+      error,
+    );
 
     redirect(
       `/admin/prestations/${hairstyleId}?error=update-price-failed`,
     );
   }
 
-  refreshHairstylePages(hairstyleId);
+  refreshHairstylePages(
+    hairstyleId,
+  );
 
   redirect(
     `/admin/prestations/${hairstyleId}?success=price-updated`,
   );
 }
 
-export async function deletePrice(formData: FormData) {
+export async function deletePrice(
+  formData: FormData,
+) {
   await requireAdmin();
 
-  const id = getRequiredString(formData, "id");
-  const hairstyleId = getRequiredString(
-    formData,
-    "hairstyle_id",
-  );
+  const id =
+    getRequiredString(
+      formData,
+      "id",
+    );
 
-  if (!id || !hairstyleId) {
+  const hairstyleId =
+    getRequiredString(
+      formData,
+      "hairstyle_id",
+    );
+
+  if (
+    !id ||
+    !hairstyleId
+  ) {
     throw new Error(
       "Les identifiants du tarif sont manquants.",
     );
   }
 
-  const supabase = supabaseAdmin;
-
-  const { error } = await supabase
-    .from("hairstyle_prices")
-    .delete()
-    .eq("id", id)
-    .eq("hairstyle_id", hairstyleId);
+  const { error } =
+    await supabaseAdmin
+      .from(
+        "hairstyle_prices",
+      )
+      .delete()
+      .eq("id", id)
+      .eq(
+        "hairstyle_id",
+        hairstyleId,
+      );
 
   if (error) {
-    console.error("Erreur suppression tarif :", error);
+    console.error(
+      "Erreur suppression tarif :",
+      error,
+    );
 
     redirect(
       `/admin/prestations/${hairstyleId}?error=delete-price-failed`,
     );
   }
 
-  refreshHairstylePages(hairstyleId);
+  refreshHairstylePages(
+    hairstyleId,
+  );
 
   redirect(
     `/admin/prestations/${hairstyleId}?success=price-deleted`,
@@ -301,14 +512,29 @@ export async function createSupplement(
 ) {
   await requireAdmin();
 
-  const hairstyleId = getRequiredString(
-    formData,
-    "hairstyle_id",
-  );
-  const label = getRequiredString(formData, "label");
-  const isActive = formData.get("is_active") === "on";
+  const hairstyleId =
+    getRequiredString(
+      formData,
+      "hairstyle_id",
+    );
 
-  const { price, isValid } = getValidPrice(formData);
+  const label =
+    getRequiredString(
+      formData,
+      "label",
+    );
+
+  const isActive =
+    formData.get(
+      "is_active",
+    ) === "on";
+
+  const {
+    price,
+    isValid,
+  } = getValidPrice(
+    formData,
+  );
 
   if (!hairstyleId) {
     throw new Error(
@@ -328,16 +554,21 @@ export async function createSupplement(
     );
   }
 
-  const supabase = supabaseAdmin;
-
   const {
     data: lastSupplement,
     error: positionError,
-  } = await supabase
-    .from("hairstyle_supplements")
+  } = await supabaseAdmin
+    .from(
+      "hairstyle_supplements",
+    )
     .select("position")
-    .eq("hairstyle_id", hairstyleId)
-    .order("position", { ascending: false })
+    .eq(
+      "hairstyle_id",
+      hairstyleId,
+    )
+    .order("position", {
+      ascending: false,
+    })
     .limit(1)
     .maybeSingle();
 
@@ -349,17 +580,29 @@ export async function createSupplement(
   }
 
   const nextPosition =
-    (lastSupplement?.position ?? -1) + 1;
+    (lastSupplement
+      ?.position ?? -1) +
+    1;
 
-  const { error } = await supabase
-    .from("hairstyle_supplements")
-    .insert({
-      hairstyle_id: hairstyleId,
-      label,
-      price,
-      position: nextPosition,
-      is_active: isActive,
-    });
+  const { error } =
+    await supabaseAdmin
+      .from(
+        "hairstyle_supplements",
+      )
+      .insert({
+        hairstyle_id:
+          hairstyleId,
+
+        label,
+
+        price,
+
+        position:
+          nextPosition,
+
+        is_active:
+          isActive,
+      });
 
   if (error) {
     console.error(
@@ -372,7 +615,9 @@ export async function createSupplement(
     );
   }
 
-  refreshHairstylePages(hairstyleId);
+  refreshHairstylePages(
+    hairstyleId,
+  );
 
   redirect(
     `/admin/prestations/${hairstyleId}?success=supplement-created`,
@@ -384,17 +629,40 @@ export async function updateSupplement(
 ) {
   await requireAdmin();
 
-  const id = getRequiredString(formData, "id");
-  const hairstyleId = getRequiredString(
+  const id =
+    getRequiredString(
+      formData,
+      "id",
+    );
+
+  const hairstyleId =
+    getRequiredString(
+      formData,
+      "hairstyle_id",
+    );
+
+  const label =
+    getRequiredString(
+      formData,
+      "label",
+    );
+
+  const isActive =
+    formData.get(
+      "is_active",
+    ) === "on";
+
+  const {
+    price,
+    isValid,
+  } = getValidPrice(
     formData,
-    "hairstyle_id",
   );
-  const label = getRequiredString(formData, "label");
-  const isActive = formData.get("is_active") === "on";
 
-  const { price, isValid } = getValidPrice(formData);
-
-  if (!id || !hairstyleId) {
+  if (
+    !id ||
+    !hairstyleId
+  ) {
     throw new Error(
       "Les identifiants du supplément sont manquants.",
     );
@@ -412,18 +680,27 @@ export async function updateSupplement(
     );
   }
 
-  const supabase = supabaseAdmin;
+  const { error } =
+    await supabaseAdmin
+      .from(
+        "hairstyle_supplements",
+      )
+      .update({
+        label,
 
-  const { error } = await supabase
-    .from("hairstyle_supplements")
-    .update({
-      label,
-      price,
-      is_active: isActive,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id)
-    .eq("hairstyle_id", hairstyleId);
+        price,
+
+        is_active:
+          isActive,
+
+        updated_at:
+          new Date().toISOString(),
+      })
+      .eq("id", id)
+      .eq(
+        "hairstyle_id",
+        hairstyleId,
+      );
 
   if (error) {
     console.error(
@@ -436,7 +713,9 @@ export async function updateSupplement(
     );
   }
 
-  refreshHairstylePages(hairstyleId);
+  refreshHairstylePages(
+    hairstyleId,
+  );
 
   redirect(
     `/admin/prestations/${hairstyleId}?success=supplement-updated`,
@@ -448,25 +727,38 @@ export async function deleteSupplement(
 ) {
   await requireAdmin();
 
-  const id = getRequiredString(formData, "id");
-  const hairstyleId = getRequiredString(
-    formData,
-    "hairstyle_id",
-  );
+  const id =
+    getRequiredString(
+      formData,
+      "id",
+    );
 
-  if (!id || !hairstyleId) {
+  const hairstyleId =
+    getRequiredString(
+      formData,
+      "hairstyle_id",
+    );
+
+  if (
+    !id ||
+    !hairstyleId
+  ) {
     throw new Error(
       "Les identifiants du supplément sont manquants.",
     );
   }
 
-  const supabase = supabaseAdmin;
-
-  const { error } = await supabase
-    .from("hairstyle_supplements")
-    .delete()
-    .eq("id", id)
-    .eq("hairstyle_id", hairstyleId);
+  const { error } =
+    await supabaseAdmin
+      .from(
+        "hairstyle_supplements",
+      )
+      .delete()
+      .eq("id", id)
+      .eq(
+        "hairstyle_id",
+        hairstyleId,
+      );
 
   if (error) {
     console.error(
@@ -479,7 +771,9 @@ export async function deleteSupplement(
     );
   }
 
-  refreshHairstylePages(hairstyleId);
+  refreshHairstylePages(
+    hairstyleId,
+  );
 
   redirect(
     `/admin/prestations/${hairstyleId}?success=supplement-deleted`,

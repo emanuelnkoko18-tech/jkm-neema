@@ -104,19 +104,41 @@ function getDaysInMonth(
     0,
   ).getDate();
 
-  return Array.from(
-    { length: numberOfDays },
-    (_, index) => {
-      const day = index + 1;
+  const now = new Date();
 
-      return `${year}-${String(month).padStart(
-        2,
-        "0",
-      )}-${String(day).padStart(2, "0")}`;
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth() + 1;
+  const currentDay = now.getDate();
+
+  /*
+   * Pour le mois courant, on commence
+   * directement à aujourd'hui.
+   *
+   * Pour un mois futur, on commence au 1er.
+   */
+  const firstVisibleDay =
+    year === currentYear &&
+    month === currentMonth
+      ? currentDay
+      : 1;
+
+  return Array.from(
+    {
+      length:
+        numberOfDays - firstVisibleDay + 1,
+    },
+    (_, index) => {
+      const day =
+        firstVisibleDay + index;
+
+      return `${year}-${String(
+        month,
+      ).padStart(2, "0")}-${String(
+        day,
+      ).padStart(2, "0")}`;
     },
   );
 }
-
 export default function AvailabilityManager({
   year,
   month,
@@ -182,6 +204,19 @@ export default function AvailabilityManager({
     month - 1,
     1,
   );
+  const now = new Date();
+
+const currentMonthStart = new Date(
+  now.getFullYear(),
+  now.getMonth(),
+  1,
+);
+
+const isCurrentMonth =
+  selectedMonth.getFullYear() ===
+    currentMonthStart.getFullYear() &&
+  selectedMonth.getMonth() ===
+    currentMonthStart.getMonth();
 
   function updateDay(
     date: string,
@@ -375,17 +410,28 @@ export default function AvailabilityManager({
           </div>
 
           <div className="flex items-center gap-3">
-            <Link
-              href={getMonthNavigation(
-                year,
-                month,
-                -1,
-              )}
-              aria-label="Mois précédent"
-              className="inline-flex h-12 w-12 items-center justify-center border border-white/10 text-white/60 transition hover:border-[#CDAE82] hover:text-[#CDAE82]"
-            >
-              <ChevronLeft size={20} />
-            </Link>
+            {isCurrentMonth ? (
+  <span
+    aria-disabled="true"
+    title="Impossible de consulter un mois passé"
+    className="inline-flex h-12 w-12 cursor-not-allowed items-center justify-center border border-white/5 text-white/15"
+  >
+    <ChevronLeft size={20} />
+  </span>
+) : (
+  <Link
+    href={getMonthNavigation(
+      year,
+      month,
+      -1,
+    )}
+    aria-label="Mois précédent"
+    className="inline-flex h-12 w-12 items-center justify-center border border-white/10 text-white/60 transition hover:border-[#CDAE82] hover:text-[#CDAE82]"
+  >
+    <ChevronLeft size={20} />
+  </Link>
+)}
+            
 
             <Link
               href={getMonthNavigation(

@@ -409,51 +409,63 @@ export default async function ReservationDetailPage({
 }: ReservationDetailPageProps) {
   const { id } = await params;
 
-  const { data, error } = await supabaseAdmin
-    .from("bookings")
-    .select(`
+ const { data, error } = await supabaseAdmin
+  .from("bookings")
+  .select(`
+    id,
+    appointment_slot_id,
+    customer_name,
+    customer_email,
+    customer_phone,
+    customer_instagram,
+    service,
+    option_name,
+    supplements,
+    estimated_price,
+    customer_message,
+    status,
+    created_at,
+    updated_at,
+    appointment_slots (
       id,
-      appointment_slot_id,
-      customer_name,
-      customer_email,
-      customer_phone,
-      customer_instagram,
-      service,
-      option_name,
-      supplements,
-      estimated_price,
-      customer_message,
+      start_time,
       status,
-      created_at,
-      updated_at,
-      appointment_slots (
-        id,
-        start_time,
-        status,
-        availability_days (
-          availability_date,
-          is_available,
-          note
-        )
+      availability_days (
+        availability_date,
+        is_available,
+        note
       )
-    `)
-    .eq("id", id)
-    .single();
+    )
+  `)
+  .eq("id", id)
+  .maybeSingle();
 
-  if (error || !data) {
-    console.error(
-      "Erreur chargement détail réservation :",
-      {
-        message: error?.message,
-        code: error?.code,
-        details: error?.details,
-        hint: error?.hint,
-      },
-    );
+/*
+ * Une réservation supprimée n'est pas une erreur.
+ * On affiche simplement la page 404.
+ */
+if (!data && !error) {
+  notFound();
+}
 
-    notFound();
-  }
+/*
+ * Ici seulement, il s'agit d'une vraie erreur Supabase.
+ */
+if (error) {
+  console.error(
+    "Erreur chargement détail réservation :",
+    {
+      message: error.message,
+      code: error.code,
+      details: error.details,
+      hint: error.hint,
+    },
+  );
 
+  throw new Error(
+    "Impossible de charger la réservation.",
+  );
+}
   const reservation =
     data as unknown as BookingRow;
 

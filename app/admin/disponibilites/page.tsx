@@ -56,6 +56,22 @@ function resolveMonth(value?: string) {
   };
 }
 
+function formatDateForDatabase(
+  date: Date,
+) {
+  const year = date.getFullYear();
+
+  const month = String(
+    date.getMonth() + 1,
+  ).padStart(2, "0");
+
+  const day = String(
+    date.getDate(),
+  ).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
 function getMonthLimits(
   year: number,
   month: number,
@@ -86,6 +102,7 @@ export default async function AvailabilityPage({
   searchParams,
 }: AvailabilityPageProps) {
   const params = await searchParams;
+
   const { year, month } = resolveMonth(
     params.month,
   );
@@ -103,6 +120,30 @@ export default async function AvailabilityPage({
   const { firstDay, lastDay } =
     getMonthLimits(year, month);
 
+  const now = new Date();
+
+  const currentYear =
+    now.getFullYear();
+
+  const currentMonth =
+    now.getMonth() + 1;
+
+  const today =
+    formatDateForDatabase(now);
+
+  /*
+   * Si on consulte le mois courant :
+   * on commence à aujourd'hui.
+   *
+   * Si on consulte un mois futur :
+   * on commence au premier jour du mois.
+   */
+  const minimumDate =
+    year === currentYear &&
+    month === currentMonth
+      ? today
+      : firstDay;
+
   const { data, error } = await supabase
     .from("availability_days")
     .select(
@@ -118,11 +159,20 @@ export default async function AvailabilityPage({
         )
       `,
     )
-    .gte("availability_date", firstDay)
-    .lte("availability_date", lastDay)
-    .order("availability_date", {
-      ascending: true,
-    });
+    .gte(
+      "availability_date",
+      minimumDate,
+    )
+    .lte(
+      "availability_date",
+      lastDay,
+    )
+    .order(
+      "availability_date",
+      {
+        ascending: true,
+      },
+    );
 
   if (error) {
     console.error(
@@ -132,7 +182,8 @@ export default async function AvailabilityPage({
   }
 
   const days =
-    (data as AvailabilityDay[] | null) ?? [];
+    (data as AvailabilityDay[] | null) ??
+    [];
 
   return (
     <main className="space-y-7">
