@@ -14,7 +14,7 @@ export default function Hero({ onBookingOpen }: HeroProps) {
     >
       <div className="absolute inset-0 z-0">
         <Image
-          src="/images/hero-news.jpg"
+          src="/images/hero.JPG"
           alt="Arrière-plan JKM Neema"
           fill
           priority
