@@ -80,8 +80,9 @@ export default function HomePageClient({
   }
 />
       <main>
-        <Hero />
-
+        <Hero
+  salonSettings={salonSettings}
+/>
         <About />
 
         <Pricing

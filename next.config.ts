@@ -9,6 +9,8 @@ const supabaseHostname = supabaseUrl
 
 const nextConfig: NextConfig = {
   images: {
+    qualities: [75, 95],
+
     remotePatterns: supabaseHostname
       ? [
           {
@@ -25,8 +27,21 @@ const nextConfig: NextConfig = {
             pathname:
               "/storage/v1/object/public/lookbook/**",
           },
+          {
+            protocol: "https",
+            hostname: supabaseHostname,
+            port: "",
+            pathname:
+              "/storage/v1/object/public/site-media/**",
+          },
         ]
       : [],
+  },
+
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "6mb",
+    },
   },
 };
 

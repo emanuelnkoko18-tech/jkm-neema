@@ -16,6 +16,17 @@ export interface SalonSettingsFormData {
   tiktok: string;
   whatsapp: string;
   googleMapsLink: string;
+
+  // HERO
+  heroImageUrl: string;
+  heroEyebrow: string;
+  heroVerse: string;
+  heroTitle: string;
+  heroHighlight: string;
+  heroDescription: string;
+  heroButtonLabel: string;
+  heroImageFit: string;
+  heroImagePosition: string;  
 }
 
 export interface SaveSalonSettingsResult {
@@ -27,33 +38,16 @@ export interface SaveSalonSettingsResult {
   >;
 }
 
+/* ========================================
+   NORMALISATION
+======================================== */
+
 function normalizeValue(value: string) {
   return value.trim();
 }
 
-function isValidEmail(value: string) {
-  if (!value) {
-    return true;
-  }
-
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-}
-
-function isValidUrl(value: string) {
-  if (!value) {
-    return true;
-  }
-
-  try {
-    const url = new URL(value);
-
-    return (
-      url.protocol === "https:" ||
-      url.protocol === "http:"
-    );
-  } catch {
-    return false;
-  }
+function normalizePhone(value: string) {
+  return value.trim();
 }
 
 function normalizeSocialHandle(value: string) {
@@ -83,16 +77,67 @@ function normalizeSocialHandle(value: string) {
   return `@${normalized}`;
 }
 
-function normalizePhone(value: string) {
-  return value.trim();
+/* ========================================
+   VALIDATION
+======================================== */
+
+function isValidEmail(value: string) {
+  if (!value) {
+    return true;
+  }
+
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+    value,
+  );
+}
+
+function isValidUrl(value: string) {
+  if (!value) {
+    return true;
+  }
+
+  try {
+    const url = new URL(value);
+
+    return (
+      url.protocol === "https:" ||
+      url.protocol === "http:"
+    );
+  } catch {
+    return false;
+  }
+}
+
+/*
+ * Accepte :
+ * /images/hero.JPG
+ *
+ * ou :
+ * https://xxxx.supabase.co/...
+ */
+function isValidImageSource(value: string) {
+  if (!value) {
+    return true;
+  }
+
+  if (value.startsWith("/")) {
+    return true;
+  }
+
+  return isValidUrl(value);
 }
 
 function validateSalonSettings(
   data: SalonSettingsFormData,
 ) {
   const errors: Partial<
-    Record<keyof SalonSettingsFormData, string>
+    Record<
+      keyof SalonSettingsFormData,
+      string
+    >
   > = {};
+
+  /* SALON */
 
   if (!data.salonName) {
     errors.salonName =
@@ -105,18 +150,24 @@ function validateSalonSettings(
   }
 
   if (!data.city) {
-    errors.city = "La ville est obligatoire.";
+    errors.city =
+      "La ville est obligatoire.";
   }
 
   if (!data.postalCode) {
     errors.postalCode =
       "Le code postal est obligatoire.";
-  } else if (!/^\d{5}$/.test(data.postalCode)) {
+  } else if (
+    !/^\d{5}$/.test(data.postalCode)
+  ) {
     errors.postalCode =
       "Le code postal doit contenir 5 chiffres.";
   }
 
-  if (data.email && !isValidEmail(data.email)) {
+  if (
+    data.email &&
+    !isValidEmail(data.email)
+  ) {
     errors.email =
       "L’adresse e-mail n’est pas valide.";
   }
@@ -149,50 +200,159 @@ function validateSalonSettings(
       "Le lien Google Maps n’est pas valide.";
   }
 
+  /* HERO */
+
+  if (
+    data.heroImageUrl &&
+    !isValidImageSource(
+      data.heroImageUrl,
+    )
+  ) {
+    errors.heroImageUrl =
+      "L’image du Hero doit être une URL valide ou un chemin local.";
+  }
+
+  if (!data.heroTitle) {
+    errors.heroTitle =
+      "Le titre principal du Hero est obligatoire.";
+  }
+
+  if (!data.heroHighlight) {
+    errors.heroHighlight =
+      "Le texte mis en avant est obligatoire.";
+  }
+
+  if (!data.heroDescription) {
+    errors.heroDescription =
+      "La description du Hero est obligatoire.";
+  }
+
+  if (!data.heroButtonLabel) {
+    errors.heroButtonLabel =
+      "Le texte du bouton est obligatoire.";
+  }
+
+  if (
+  !["contain", "cover"].includes(
+    data.heroImageFit,
+  )
+) {
+  errors.heroImageFit =
+    "Le mode d’affichage de l’image n’est pas valide.";
+}
+
+if (
+  !["top", "center", "bottom"].includes(
+    data.heroImagePosition,
+  )
+) {
+  errors.heroImagePosition =
+    "La position de l’image n’est pas valide.";
+}
+
   return errors;
 }
+
+/* ========================================
+   ENREGISTREMENT
+======================================== */
 
 export async function saveSalonSettings(
   input: SalonSettingsFormData,
 ): Promise<SaveSalonSettingsResult> {
   await requireAdmin();
 
-  const normalizedData: SalonSettingsFormData = {
-    salonName: normalizeValue(input.salonName),
+  const normalizedData: SalonSettingsFormData =
+    {
+      salonName: normalizeValue(
+        input.salonName,
+      ),
 
-    address: normalizeValue(input.address),
+      address: normalizeValue(
+        input.address,
+      ),
 
-    city: normalizeValue(input.city),
+      city: normalizeValue(
+        input.city,
+      ),
 
-    postalCode: normalizeValue(input.postalCode),
+      postalCode: normalizeValue(
+        input.postalCode,
+      ),
 
-    phone: normalizePhone(input.phone),
+      phone: normalizePhone(
+        input.phone,
+      ),
 
-    email: normalizeValue(
-      input.email,
-    ).toLowerCase(),
+      email: normalizeValue(
+        input.email,
+      ).toLowerCase(),
 
-    instagram: normalizeSocialHandle(
-      input.instagram,
-    ),
+      instagram:
+        normalizeSocialHandle(
+          input.instagram,
+        ),
 
-    tiktok: normalizeSocialHandle(
-      input.tiktok,
-    ),
+      tiktok:
+        normalizeSocialHandle(
+          input.tiktok,
+        ),
 
-    whatsapp: normalizePhone(
-      input.whatsapp,
-    ),
+      whatsapp: normalizePhone(
+        input.whatsapp,
+      ),
 
-    googleMapsLink: normalizeValue(
-      input.googleMapsLink,
-    ),
-  };
+      googleMapsLink: normalizeValue(
+        input.googleMapsLink,
+      ),
+
+      /* HERO */
+
+      heroImageUrl: normalizeValue(
+        input.heroImageUrl,
+      ),
+
+      heroEyebrow: normalizeValue(
+        input.heroEyebrow,
+      ),
+
+      heroVerse: normalizeValue(
+        input.heroVerse,
+      ),
+
+      heroTitle: normalizeValue(
+        input.heroTitle,
+      ),
+
+      heroHighlight: normalizeValue(
+        input.heroHighlight,
+      ),
+
+      heroDescription: normalizeValue(
+        input.heroDescription,
+      ),
+
+      heroButtonLabel: normalizeValue(
+        input.heroButtonLabel,
+      ),
+
+      heroImageFit: normalizeValue(
+  input.heroImageFit,
+),
+
+heroImagePosition: normalizeValue(
+  input.heroImagePosition,
+),
+    };
 
   const errors =
-    validateSalonSettings(normalizedData);
+    validateSalonSettings(
+      normalizedData,
+    );
 
-  if (Object.keys(errors).length > 0) {
+  if (
+    Object.keys(errors).length > 0
+  ) {
     return {
       success: false,
 
@@ -204,6 +364,10 @@ export async function saveSalonSettings(
   }
 
   try {
+    /* ================================
+       RECHERCHE CONFIG EXISTANTE
+    ================================= */
+
     const {
       data: existingSettings,
       error: lookupError,
@@ -220,10 +384,14 @@ export async function saveSalonSettings(
       console.error(
         "Erreur lecture salon_settings :",
         {
-          message: lookupError.message,
-          code: lookupError.code,
-          details: lookupError.details,
-          hint: lookupError.hint,
+          message:
+            lookupError.message,
+          code:
+            lookupError.code,
+          details:
+            lookupError.details,
+          hint:
+            lookupError.hint,
         },
       );
 
@@ -235,35 +403,89 @@ export async function saveSalonSettings(
       };
     }
 
+    /* ================================
+       PAYLOAD
+    ================================= */
+
     const payload = {
-      salon_name: normalizedData.salonName,
+      salon_name:
+        normalizedData.salonName,
 
-      address: normalizedData.address,
+      address:
+        normalizedData.address,
 
-      city: normalizedData.city,
+      city:
+        normalizedData.city,
 
-      postal_code: normalizedData.postalCode,
+      postal_code:
+        normalizedData.postalCode,
 
       phone:
-        normalizedData.phone || null,
+        normalizedData.phone ||
+        null,
 
       email:
-        normalizedData.email || null,
+        normalizedData.email ||
+        null,
 
       instagram:
-        normalizedData.instagram || null,
+        normalizedData.instagram ||
+        null,
 
       tiktok:
-        normalizedData.tiktok || null,
+        normalizedData.tiktok ||
+        null,
 
       whatsapp:
-        normalizedData.whatsapp || null,
+        normalizedData.whatsapp ||
+        null,
 
       google_maps_link:
-        normalizedData.googleMapsLink || null,
+        normalizedData.googleMapsLink ||
+        null,
 
-      updated_at: new Date().toISOString(),
+      /* HERO */
+
+      hero_image_url:
+        normalizedData.heroImageUrl ||
+        null,
+
+      hero_eyebrow:
+        normalizedData.heroEyebrow ||
+        null,
+
+      hero_verse:
+        normalizedData.heroVerse ||
+        null,
+
+      hero_title:
+        normalizedData.heroTitle ||
+        null,
+
+      hero_highlight:
+        normalizedData.heroHighlight ||
+        null,
+
+      hero_description:
+        normalizedData.heroDescription ||
+        null,
+
+      hero_button_label:
+        normalizedData.heroButtonLabel ||
+        null,
+        hero_image_fit:
+  normalizedData.heroImageFit || "contain",
+
+hero_image_position:
+  normalizedData.heroImagePosition || "center",
+
+      updated_at:
+        new Date().toISOString(),
     };
+
+    /* ================================
+       UPDATE
+    ================================= */
 
     if (existingSettings?.id) {
       const {
@@ -280,10 +502,14 @@ export async function saveSalonSettings(
         console.error(
           "Erreur mise à jour salon_settings :",
           {
-            message: updateError.message,
-            code: updateError.code,
-            details: updateError.details,
-            hint: updateError.hint,
+            message:
+              updateError.message,
+            code:
+              updateError.code,
+            details:
+              updateError.details,
+            hint:
+              updateError.hint,
           },
         );
 
@@ -294,7 +520,13 @@ export async function saveSalonSettings(
             "Impossible d’enregistrer les modifications.",
         };
       }
-    } else {
+    }
+
+    /* ================================
+       INSERT
+    ================================= */
+
+    else {
       const {
         error: insertError,
       } = await supabaseAdmin
@@ -305,10 +537,14 @@ export async function saveSalonSettings(
         console.error(
           "Erreur création salon_settings :",
           {
-            message: insertError.message,
-            code: insertError.code,
-            details: insertError.details,
-            hint: insertError.hint,
+            message:
+              insertError.message,
+            code:
+              insertError.code,
+            details:
+              insertError.details,
+            hint:
+              insertError.hint,
           },
         );
 
@@ -321,12 +557,19 @@ export async function saveSalonSettings(
       }
     }
 
+    /* ================================
+       ACTUALISATION NEXT.JS
+    ================================= */
+
     revalidatePath("/");
     revalidatePath("/admin");
-    revalidatePath("/admin/salon");
+    revalidatePath(
+      "/admin/salon",
+    );
 
     return {
       success: true,
+
       message:
         "Les paramètres du salon ont été enregistrés avec succès.",
     };
@@ -341,6 +584,142 @@ export async function saveSalonSettings(
 
       message:
         "Une erreur inattendue est survenue pendant l’enregistrement.",
+    };
+  }
+}
+export interface UploadHeroImageResult {
+  success: boolean;
+  message: string;
+  url?: string;
+}
+
+export async function uploadHeroImage(
+  formData: FormData,
+): Promise<UploadHeroImageResult> {
+  await requireAdmin();
+
+  const file = formData.get("file");
+
+  if (!(file instanceof File)) {
+    return {
+      success: false,
+      message:
+        "Aucune image n’a été sélectionnée.",
+    };
+  }
+
+  if (file.size === 0) {
+    return {
+      success: false,
+      message:
+        "Le fichier sélectionné est vide.",
+    };
+  }
+
+  const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    return {
+      success: false,
+      message:
+        "Format non accepté. Utilisez JPG, PNG ou WebP.",
+    };
+  }
+
+  const maxSize =
+    5 * 1024 * 1024;
+
+  if (file.size > maxSize) {
+    return {
+      success: false,
+      message:
+        "L’image ne doit pas dépasser 5 Mo.",
+    };
+  }
+
+  try {
+    const extension =
+      file.name
+        .split(".")
+        .pop()
+        ?.toLowerCase() ||
+      "jpg";
+
+    const fileName =
+      `hero/hero-${Date.now()}.${extension}`;
+
+    const arrayBuffer =
+      await file.arrayBuffer();
+
+    const buffer =
+      Buffer.from(arrayBuffer);
+
+    const {
+      error: uploadError,
+    } = await supabaseAdmin.storage
+      .from("site-media")
+      .upload(
+        fileName,
+        buffer,
+        {
+          contentType:
+            file.type,
+          cacheControl:
+            "3600",
+          upsert: false,
+        },
+      );
+
+    if (uploadError) {
+      console.error(
+        "Erreur upload Hero :",
+        uploadError,
+      );
+
+      return {
+        success: false,
+        message:
+          "Impossible d’envoyer la photo.",
+      };
+    }
+
+    const {
+      data: publicUrlData,
+    } = supabaseAdmin.storage
+      .from("site-media")
+      .getPublicUrl(fileName);
+
+    const url =
+      publicUrlData.publicUrl;
+
+    if (!url) {
+      return {
+        success: false,
+        message:
+          "Impossible de récupérer l’adresse de l’image.",
+      };
+    }
+
+    return {
+      success: true,
+      message:
+        "Photo envoyée avec succès.",
+      url,
+    };
+  } catch (error) {
+    console.error(
+      "Erreur upload image Hero :",
+      error,
+    );
+
+    return {
+      success: false,
+      message:
+        "Une erreur est survenue pendant l’envoi de la photo.",
     };
   }
 }

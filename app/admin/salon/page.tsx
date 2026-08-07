@@ -32,6 +32,25 @@ interface SalonSettingsRow {
   whatsapp: string | null;
 
   google_maps_link: string | null;
+
+  // HERO
+  hero_image_url: string | null;
+
+  hero_eyebrow: string | null;
+
+  hero_verse: string | null;
+
+  hero_title: string | null;
+
+  hero_highlight: string | null;
+
+  hero_description: string | null;
+
+  hero_button_label: string | null;
+
+  hero_image_fit: string | null;
+
+hero_image_position: string | null;
 }
 
 const defaultValues: SalonSettingsFormData = {
@@ -54,6 +73,34 @@ const defaultValues: SalonSettingsFormData = {
   whatsapp: "",
 
   googleMapsLink: "",
+
+  // HERO
+  heroImageUrl:
+    "/images/hero-neema-2026.JPG",
+
+  heroEyebrow:
+    "JKM NEEMA",
+
+  heroVerse:
+    "2 Corinthiens 12:9",
+
+  heroTitle:
+    "La beauté",
+
+  heroHighlight:
+    "vient à vous",
+
+  heroDescription:
+    "Bienvenue chez JKM NEEMA. Chaque coiffure raconte une histoire et j’ai à cœur que chacune de mes clientes reparte en se sentant belle, confiante et mise en valeur. J’ai hâte de te recevoir.",
+
+  heroButtonLabel:
+    "Choisir ma prestation",
+
+    heroImageFit:
+  "contain",
+
+heroImagePosition:
+  "center",
 };
 
 export default async function SalonSettingsPage() {
@@ -74,7 +121,16 @@ export default async function SalonSettingsPage() {
       instagram,
       tiktok,
       whatsapp,
-      google_maps_link
+      google_maps_link,
+      hero_image_url,
+      hero_eyebrow,
+      hero_verse,
+      hero_title,
+      hero_highlight,
+      hero_description,
+      hero_button_label,
+      hero_image_fit,
+      hero_image_position
     `)
     .order("created_at", {
       ascending: true,
@@ -139,16 +195,53 @@ export default async function SalonSettingsPage() {
           googleMapsLink:
             settings.google_maps_link ??
             defaultValues.googleMapsLink,
+
+          // HERO
+          heroImageUrl:
+            settings.hero_image_url ??
+            defaultValues.heroImageUrl,
+
+          heroEyebrow:
+            settings.hero_eyebrow ??
+            defaultValues.heroEyebrow,
+
+          heroVerse:
+            settings.hero_verse ??
+            defaultValues.heroVerse,
+
+          heroTitle:
+            settings.hero_title ??
+            defaultValues.heroTitle,
+
+          heroHighlight:
+            settings.hero_highlight ??
+            defaultValues.heroHighlight,
+
+          heroDescription:
+            settings.hero_description ??
+            defaultValues.heroDescription,
+
+          heroButtonLabel:
+            settings.hero_button_label ??
+            defaultValues.heroButtonLabel,
+
+            heroImageFit:
+  settings.hero_image_fit ??
+  defaultValues.heroImageFit,
+
+heroImagePosition:
+  settings.hero_image_position ??
+  defaultValues.heroImagePosition,
         }
       : defaultValues;
 
   return (
-    <main className="min-h-screen bg-[#080808] px-4 py-8 text-white sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-5xl">
+    <main className="min-h-screen bg-[#0B0B0B] px-4 py-8 text-white sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-6xl">
         <header className="mb-8">
           <Link
             href="/admin"
-            className="inline-flex items-center text-sm font-medium text-zinc-500 transition hover:text-[#C9A27E]"
+            className="inline-flex items-center text-sm text-zinc-400 transition hover:text-[#C9A27E]"
           >
             ← Retour au tableau de bord
           </Link>
@@ -163,27 +256,25 @@ export default async function SalonSettingsPage() {
             </h1>
 
             <p className="mt-3 max-w-3xl text-sm leading-7 text-zinc-400 sm:text-base">
-              Gérez les coordonnées, les réseaux
-              sociaux et les informations utilisées
-              dans les confirmations, rappels et
-              communications de JKM NEEMA.
+              Gérez les coordonnées, les réseaux sociaux,
+              les informations du Hero et les éléments utilisés
+              dans les confirmations, rappels et communications
+              de JKM NEEMA.
             </p>
           </div>
         </header>
 
         {error ? (
           <div className="mb-6 rounded-2xl border border-red-500/30 bg-red-500/10 px-5 py-4 text-sm text-red-300">
-            Les paramètres actuels n’ont pas pu être
-            chargés. Vous pouvez néanmoins essayer de
-            les enregistrer.
+            Les paramètres actuels n’ont pas pu être chargés.
+            Vous pouvez néanmoins essayer de les enregistrer.
           </div>
         ) : null}
 
         {!settings ? (
           <div className="mb-6 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-5 py-4 text-sm leading-6 text-amber-200">
-            La configuration du salon n’existe pas
-            encore. Remplissez ce formulaire pour la
-            créer.
+            La configuration du salon n’existe pas encore.
+            Remplissez ce formulaire pour la créer.
           </div>
         ) : null}
 
