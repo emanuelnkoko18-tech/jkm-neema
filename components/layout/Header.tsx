@@ -4,10 +4,8 @@ import Image from 'next/image';
 import { useEffect, useState } from 'react';
 
 interface HeaderProps {
-  onBookingOpen: () => void;
   onContactOpen: () => void;
 }
-
 const navigationLinks = [
   { label: 'Accueil', href: '#accueil' },
   { label: 'Lookbook', href: '#lookbook' },
@@ -17,7 +15,6 @@ const navigationLinks = [
 ];
 
 export default function Header({
-  onBookingOpen,
   onContactOpen,
 }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -34,10 +31,7 @@ export default function Header({
     setIsMenuOpen(false);
   };
 
-  const handleBookingClick = () => {
-    closeMenu();
-    onBookingOpen();
-  };
+ 
 
   const handleContactClick = () => {
     closeMenu();
@@ -76,13 +70,12 @@ export default function Header({
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              onClick={onBookingOpen}
-              className="bg-[#c5a880] px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-black transition hover:bg-[#d5ba96] sm:px-5 sm:text-xs"
-            >
-              Réserver
-            </button>
+            <a
+  href="#prestations"
+  className="bg-[#c5a880] px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-black transition hover:bg-[#d5ba96] sm:px-5 sm:text-xs"
+>
+  Réserver
+</a>
 
             <button
               type="button"
@@ -171,13 +164,13 @@ export default function Header({
           </nav>
 
           <div className="mt-8 space-y-3">
-            <button
-              type="button"
-              onClick={handleBookingClick}
-              className="w-full bg-[#c5a880] px-5 py-4 text-xs font-bold uppercase tracking-[0.2em] text-black transition hover:bg-[#d5ba96]"
-            >
-              Prendre rendez-vous
-            </button>
+            <a
+  href="#prestations"
+  onClick={closeMenu}
+  className="block w-full bg-[#c5a880] px-5 py-4 text-center text-xs font-bold uppercase tracking-[0.2em] text-black transition hover:bg-[#d5ba96]"
+>
+  Choisir ma prestation
+</a>
 
             <button
               type="button"

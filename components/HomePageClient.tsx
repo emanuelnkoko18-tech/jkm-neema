@@ -27,6 +27,7 @@ import type {
 import type {
   PublicSalonSettings,
 } from "@/lib/salon/get-public-salon-settings";
+
 import type {
   PublicReview,
 } from "@/lib/reviews/get-public-reviews";
@@ -41,7 +42,8 @@ export default function HomePageClient({
   serviceCategories,
   salonSettings,
   reviews,
-}: HomePageClientProps) {const [
+}: HomePageClientProps) {
+  const [
     bookingOpen,
     setBookingOpen,
   ] = useState(false);
@@ -54,18 +56,15 @@ export default function HomePageClient({
   const [
     selection,
     setSelection,
-  ] =
-    useState<BookingSelection | null>(
-      null,
-    );
+  ] = useState<BookingSelection | null>(
+    null,
+  );
 
   function openBooking(
     bookingSelection?: BookingSelection,
   ) {
     if (bookingSelection) {
-      setSelection(
-        bookingSelection,
-      );
+      setSelection(bookingSelection);
     } else {
       setSelection(null);
     }
@@ -76,20 +75,12 @@ export default function HomePageClient({
   return (
     <>
       <Header
-        onBookingOpen={() =>
-          openBooking()
-        }
-        onContactOpen={() =>
-          setContactOpen(true)
-        }
-      />
-
+  onContactOpen={() =>
+    setContactOpen(true)
+  }
+/>
       <main>
-        <Hero
-          onBookingOpen={() =>
-            openBooking()
-          }
-        />
+        <Hero />
 
         <About />
 
@@ -105,14 +96,14 @@ export default function HomePageClient({
         <Lookbook />
 
         <ShareResults
-  instagram={
-    salonSettings.instagram
-  }
-/>
+          instagram={
+            salonSettings.instagram
+          }
+        />
 
         <Testimonials
-  reviews={reviews}
-/>
+          reviews={reviews}
+        />
 
         <FAQ
           onContactOpen={() =>

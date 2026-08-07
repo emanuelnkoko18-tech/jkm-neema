@@ -2,11 +2,7 @@
 
 import Image from 'next/image';
 
-interface HeroProps {
-  onBookingOpen: () => void;
-}
-
-export default function Hero({ onBookingOpen }: HeroProps) {
+export default function Hero() {
   return (
     <section
       id="accueil"
@@ -22,9 +18,9 @@ export default function Hero({ onBookingOpen }: HeroProps) {
           className="object-cover object-top"
         />
 
-       <div className="absolute inset-0 bg-gradient-to-r from-black/45 via-black/20 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/45 via-black/20 to-transparent" />
 
-<div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent" />
       </div>
 
       <div className="relative z-20 mx-auto w-full max-w-7xl px-6 py-24 md:py-32">
@@ -42,6 +38,7 @@ export default function Hero({ onBookingOpen }: HeroProps) {
           <h1 className="font-serif text-5xl font-normal leading-tight text-white md:text-7xl lg:text-8xl">
             La beauté
             <br />
+
             <span className="italic text-[#c5a880]">
               vient à vous
             </span>
@@ -54,13 +51,12 @@ export default function Hero({ onBookingOpen }: HeroProps) {
           </p>
 
           <div className="flex flex-wrap gap-4 pt-4">
-            <button
-              type="button"
-              onClick={onBookingOpen}
+            <a
+              href="#prestations"
               className="rounded-sm bg-[#c5a880] px-10 py-5 text-xs font-bold uppercase tracking-widest text-black shadow-lg transition hover:bg-[#b0936b]"
             >
-              Prendre rendez-vous
-            </button>
+              Choisir ma prestation
+            </a>
 
             <a
               href="#lookbook"

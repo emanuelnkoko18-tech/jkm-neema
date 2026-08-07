@@ -255,9 +255,9 @@ export default function Pricing({
       ====================================== */}
 
       <section
-        id="prestations"
-        className="bg-[#f4efe8] px-4 py-20 sm:px-6 md:py-28"
-      >
+  id="prestations"
+  className="scroll-mt-24 bg-[#f4efe8] px-4 py-20 sm:px-6 md:py-28"
+>
         <div className="mx-auto max-w-5xl">
           <Reveal direction="up">
             <div className="mx-auto mb-12 max-w-2xl text-center">
@@ -873,7 +873,7 @@ export default function Pricing({
                     className="w-full bg-[#17120e] px-5 py-4 text-xs font-bold uppercase tracking-[0.2em] text-white transition hover:bg-[#a88962] hover:text-black disabled:cursor-not-allowed disabled:bg-zinc-300 disabled:text-zinc-500"
                   >
                     {selectedPrice
-                      ? "Choisir et prendre rendez-vous"
+                      ? "Continuer vers la réservation"
                       : "Sélectionnez une option"}
                   </button>
                 </div>
