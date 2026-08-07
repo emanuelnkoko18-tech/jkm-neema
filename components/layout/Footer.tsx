@@ -202,10 +202,6 @@ export default function Footer({
             </li>
 
             <li>
-              💳 Paiement sécurisé
-            </li>
-
-            <li>
               ✨ Prestations personnalisées
             </li>
           </ul>

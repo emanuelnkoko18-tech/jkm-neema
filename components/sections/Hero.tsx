@@ -10,13 +10,13 @@ export default function Hero() {
     >
       <div className="absolute inset-0 z-0">
         <Image
-          src="/images/hero.JPG"
-          alt="Arrière-plan JKM Neema"
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover object-top"
-        />
+  src="/images/hero-neema-2026.JPG"
+  alt="JKM Neema - coiffure professionnelle"
+  fill
+  priority
+  sizes="100vw"
+  className="object-cover object-top"
+/>
 
         <div className="absolute inset-0 bg-gradient-to-r from-black/45 via-black/20 to-transparent" />
 
