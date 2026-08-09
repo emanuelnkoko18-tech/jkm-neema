@@ -1295,7 +1295,7 @@ export default function BookingModal({
                         Instagram
 
                         <span className="ml-1 font-normal text-[#6F6258]">
-                          (facultatif)
+                          (obligatoire)
                         </span>
                       </label>
 
