@@ -555,23 +555,18 @@ export async function GET(request: NextRequest) {
       error,
     );
 
-    return NextResponse.json(
-      {
-        success: false,
-        message:
-          "Le traitement des rappels a échoué.",
-        error:
-          error instanceof Error
-            ? error.message
-            : "Erreur inconnue.",
-        summary,
-      },
-      {
-        status: 500,
-        headers: {
-          "Cache-Control": "no-store",
-        },
-      },
-    );
+   return NextResponse.json(
+  {
+    success: false,
+    message:
+      "Le traitement des rappels a échoué.",
+  },
+  {
+    status: 500,
+    headers: {
+      "Cache-Control": "no-store",
+    },
+  },
+);
   }
 }

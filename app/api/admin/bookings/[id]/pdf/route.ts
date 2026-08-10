@@ -1,10 +1,12 @@
 import { NextRequest } from "next/server";
 
+import { getAdminUser } from "@/lib/auth/get-admin-user";
 import { generateBookingPdf } from "@/lib/pdf/generate-booking-pdf";
-import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
-import type { BookingNotificationData } from "@/lib/notifications/booking-notification-types";
+import type {
+  BookingNotificationData,
+} from "@/lib/notifications/booking-notification-types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,8 +27,14 @@ function createSafeFilename(
         /[\u0300-\u036f]/g,
         "",
       )
-      .replace(/[^a-zA-Z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
+      .replace(
+        /[^a-zA-Z0-9]+/g,
+        "-",
+      )
+      .replace(
+        /^-+|-+$/g,
+        "",
+      )
       .toLowerCase() ||
     "cliente";
 
@@ -38,22 +46,18 @@ export async function GET(
   context: RouteContext,
 ) {
   try {
-    const supabase =
-      await createClient();
+    // =================================
+    // SÉCURITÉ ADMIN
+    // =================================
 
-    const {
-      data: { user },
-      error: authenticationError,
-    } = await supabase.auth.getUser();
+    const adminUser =
+      await getAdminUser();
 
-    if (
-      authenticationError ||
-      !user
-    ) {
+    if (!adminUser) {
       return Response.json(
         {
           error:
-            "Vous devez être connecte pour telecharger ce document.",
+            "Accès non autorisé.",
         },
         {
           status: 401,
@@ -61,16 +65,21 @@ export async function GET(
       );
     }
 
+    // =================================
+    // ID DE LA RÉSERVATION
+    // =================================
+
     const { id } =
       await context.params;
 
-    const bookingId = id?.trim();
+    const bookingId =
+      id?.trim();
 
     if (!bookingId) {
       return Response.json(
         {
           error:
-            "La reference de la reservation est manquante.",
+            "La référence de la réservation est manquante.",
         },
         {
           status: 400,
@@ -78,7 +87,14 @@ export async function GET(
       );
     }
 
-    const { data, error } =
+    // =================================
+    // RÉCUPÉRATION DE LA RÉSERVATION
+    // =================================
+
+    const {
+      data,
+      error,
+    } =
       await supabaseAdmin
         .from("bookings")
         .select(`
@@ -97,31 +113,45 @@ export async function GET(
             )
           )
         `)
-        .eq("id", bookingId)
+        .eq(
+          "id",
+          bookingId,
+        )
         .single();
 
-    if (error || !data) {
+    if (
+      error ||
+      !data
+    ) {
       console.error(
-        "Erreur chargement reservation PDF :",
+        "Erreur chargement réservation PDF :",
         {
           bookingId,
-          message: error?.message,
-          code: error?.code,
-          details: error?.details,
-          hint: error?.hint,
+          message:
+            error?.message,
+          code:
+            error?.code,
+          details:
+            error?.details,
+          hint:
+            error?.hint,
         },
       );
 
       return Response.json(
         {
           error:
-            "Cette reservation est introuvable.",
+            "Cette réservation est introuvable.",
         },
         {
           status: 404,
         },
       );
     }
+
+    // =================================
+    // GÉNÉRATION DU PDF
+    // =================================
 
     const booking =
       data as unknown as BookingNotificationData;
@@ -136,10 +166,17 @@ export async function GET(
         booking.customer_name,
       );
 
+    // =================================
+    // RÉPONSE PDF
+    // =================================
+
     return new Response(
-      Buffer.from(pdfBytes),
+      Buffer.from(
+        pdfBytes,
+      ),
       {
         status: 200,
+
         headers: {
           "Content-Type":
             "application/pdf",
@@ -149,19 +186,22 @@ export async function GET(
 
           "Cache-Control":
             "private, no-store, max-age=0",
+
+          "X-Content-Type-Options":
+            "nosniff",
         },
       },
     );
   } catch (error) {
     console.error(
-      "Erreur generation PDF :",
+      "Erreur génération PDF :",
       error,
     );
 
     return Response.json(
       {
         error:
-          "Le PDF n'a pas pu etre genere.",
+          "Le PDF n'a pas pu être généré.",
       },
       {
         status: 500,

@@ -5,46 +5,97 @@ import {
   getPublicSalonSettings,
 } from "@/lib/salon/get-public-salon-settings";
 
-const resend = new Resend(
-  process.env.RESEND_API_KEY,
-);
+export const dynamic = "force-dynamic";
 
 function escapeHtml(value: string) {
   return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function isValidEmail(value: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+    value,
+  );
+}
+
+function createResponse(
+  body: Record<string, unknown>,
+  status: number,
+) {
+  return NextResponse.json(body, {
+    status,
+    headers: {
+      "Cache-Control":
+        "no-store, no-cache, must-revalidate",
+    },
+  });
 }
 
 export async function POST(
   request: Request,
 ) {
   try {
-    const body = await request.json();
+    let body: unknown;
+
+    try {
+      body = await request.json();
+    } catch {
+      return createResponse(
+        {
+          success: false,
+          error:
+            "Les données envoyées sont invalides.",
+        },
+        400,
+      );
+    }
+
+    if (
+      !body ||
+      typeof body !== "object"
+    ) {
+      return createResponse(
+        {
+          success: false,
+          error:
+            "Les données envoyées sont invalides.",
+        },
+        400,
+      );
+    }
+
+    const data =
+      body as Record<string, unknown>;
 
     const name =
-      typeof body.name === "string"
-        ? body.name.trim()
+      typeof data.name === "string"
+        ? data.name.trim()
         : "";
 
     const email =
-      typeof body.email === "string"
-        ? body.email
+      typeof data.email === "string"
+        ? data.email
             .trim()
             .toLowerCase()
         : "";
 
     const subject =
-      typeof body.subject === "string"
-        ? body.subject.trim()
+      typeof data.subject === "string"
+        ? data.subject.trim()
         : "";
 
     const message =
-      typeof body.message === "string"
-        ? body.message.trim()
+      typeof data.message === "string"
+        ? data.message.trim()
         : "";
+
+    // ================================
+    // CHAMPS OBLIGATOIRES
+    // ================================
 
     if (
       !name ||
@@ -52,46 +103,122 @@ export async function POST(
       !subject ||
       !message
     ) {
-      return NextResponse.json(
+      return createResponse(
         {
           success: false,
           error:
             "Tous les champs sont obligatoires.",
         },
+        400,
+      );
+    }
+
+    // ================================
+    // VALIDATION E-MAIL
+    // ================================
+
+    if (!isValidEmail(email)) {
+      return createResponse(
         {
-          status: 400,
+          success: false,
+          error:
+            "L’adresse e-mail n’est pas valide.",
         },
+        400,
+      );
+    }
+
+    // ================================
+    // LIMITES DE TAILLE
+    // ================================
+
+    if (name.length > 100) {
+      return createResponse(
+        {
+          success: false,
+          error:
+            "Le nom est trop long.",
+        },
+        400,
+      );
+    }
+
+    if (email.length > 254) {
+      return createResponse(
+        {
+          success: false,
+          error:
+            "L’adresse e-mail est trop longue.",
+        },
+        400,
+      );
+    }
+
+    if (subject.length > 150) {
+      return createResponse(
+        {
+          success: false,
+          error:
+            "L’objet du message est trop long.",
+        },
+        400,
+      );
+    }
+
+    if (message.length > 5000) {
+      return createResponse(
+        {
+          success: false,
+          error:
+            "Le message est trop long.",
+        },
+        400,
+      );
+    }
+
+    // ================================
+    // CONFIGURATION
+    // ================================
+
+    const apiKey =
+      process.env.RESEND_API_KEY;
+
+    const recipient =
+      process.env.CONTACT_TO_EMAIL
+        ?.trim();
+
+    const fromEmail =
+      process.env.RESEND_FROM_EMAIL
+        ?.trim();
+
+    if (
+      !apiKey ||
+      !recipient ||
+      !fromEmail
+    ) {
+      console.error(
+        "Configuration du formulaire de contact incomplète.",
+      );
+
+      return createResponse(
+        {
+          success: false,
+          error:
+            "Le formulaire de contact n’est pas encore configuré.",
+        },
+        500,
       );
     }
 
     const salonSettings =
       await getPublicSalonSettings();
 
-    /*
-     * Priorité :
-     * 1. e-mail configuré dans Admin → Salon
-     * 2. variable CONTACT_TO_EMAIL
-     */
-    const recipient =
-  process.env.CONTACT_TO_EMAIL?.trim();
+    const resend =
+      new Resend(apiKey);
 
-console.log("CONTACT_TO_EMAIL configuré :", Boolean(recipient));
-    if (!recipient) {
-      console.error(
-        "Aucun e-mail destinataire configuré pour le formulaire de contact.",
-      );
-
-      return NextResponse.json(
-        {
-          success: false,
-          error:
-            "Le formulaire de contact n’est pas encore configuré.",
-        },
-        {
-          status: 500,
-        },
-      );
-    }
+    // ================================
+    // ÉCHAPPEMENT HTML
+    // ================================
 
     const safeName =
       escapeHtml(name);
@@ -108,51 +235,60 @@ console.log("CONTACT_TO_EMAIL configuré :", Boolean(recipient));
         "<br />",
       );
 
-    const fromEmail =
-      process.env.RESEND_FROM_EMAIL ||
-      "onboarding@resend.dev";
+    // ================================
+    // ENVOI
+    // ================================
 
     const {
       error: resendError,
     } = await resend.emails.send({
-      from: `${salonSettings.salonName} <${fromEmail}>`,
+      from:
+        `${salonSettings.salonName} <${fromEmail}>`,
 
-      to: recipient,
+      to: [recipient],
 
       replyTo: email,
 
       subject:
-        `✉️ Message de ${name} - ${subject}`,
+        `Message de ${name} - ${subject}`,
 
       html: `
-        <div style="
-          font-family: Arial, sans-serif;
-          max-width: 600px;
-          margin: 0 auto;
-          padding: 24px;
-          border: 1px solid #eeeeee;
-          border-radius: 12px;
-        ">
-          <h2 style="
-            color: #b0936b;
-            border-bottom: 2px solid #b0936b;
-            padding-bottom: 12px;
-          ">
+        <div
+          style="
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 24px;
+            border: 1px solid #eeeeee;
+            border-radius: 12px;
+          "
+        >
+          <h2
+            style="
+              color: #b0936b;
+              border-bottom: 2px solid #b0936b;
+              padding-bottom: 12px;
+            "
+          >
             Nouveau message de contact
           </h2>
 
-          <table style="
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-          ">
+          <table
+            style="
+              width: 100%;
+              border-collapse: collapse;
+              margin-top: 20px;
+            "
+          >
             <tr>
-              <td style="
-                padding: 8px 0;
-                font-weight: bold;
-                color: #555;
-                width: 120px;
-              ">
+              <td
+                style="
+                  padding: 8px 0;
+                  font-weight: bold;
+                  color: #555;
+                  width: 120px;
+                "
+              >
                 Nom :
               </td>
 
@@ -162,11 +298,13 @@ console.log("CONTACT_TO_EMAIL configuré :", Boolean(recipient));
             </tr>
 
             <tr>
-              <td style="
-                padding: 8px 0;
-                font-weight: bold;
-                color: #555;
-              ">
+              <td
+                style="
+                  padding: 8px 0;
+                  font-weight: bold;
+                  color: #555;
+                "
+              >
                 E-mail :
               </td>
 
@@ -178,11 +316,13 @@ console.log("CONTACT_TO_EMAIL configuré :", Boolean(recipient));
             </tr>
 
             <tr>
-              <td style="
-                padding: 8px 0;
-                font-weight: bold;
-                color: #555;
-              ">
+              <td
+                style="
+                  padding: 8px 0;
+                  font-weight: bold;
+                  color: #555;
+                "
+              >
                 Objet :
               </td>
 
@@ -192,18 +332,22 @@ console.log("CONTACT_TO_EMAIL configuré :", Boolean(recipient));
             </tr>
           </table>
 
-          <div style="
-            margin-top: 20px;
-            padding: 15px;
-            background: #f9f9f9;
-            border-left: 4px solid #b0936b;
-            border-radius: 4px;
-          ">
-            <p style="
-              margin: 0 0 10px;
-              font-weight: bold;
-              color: #333;
-            ">
+          <div
+            style="
+              margin-top: 20px;
+              padding: 15px;
+              background: #f9f9f9;
+              border-left: 4px solid #b0936b;
+              border-radius: 4px;
+            "
+          >
+            <p
+              style="
+                margin: 0 0 10px;
+                font-weight: bold;
+                color: #333;
+              "
+            >
               Message :
             </p>
 
@@ -221,25 +365,21 @@ console.log("CONTACT_TO_EMAIL configuré :", Boolean(recipient));
         resendError,
       );
 
-      return NextResponse.json(
+      return createResponse(
         {
           success: false,
           error:
             "Le message n’a pas pu être envoyé.",
         },
-        {
-          status: 500,
-        },
+        500,
       );
     }
 
-    return NextResponse.json(
+    return createResponse(
       {
         success: true,
       },
-      {
-        status: 200,
-      },
+      200,
     );
   } catch (error) {
     console.error(
@@ -247,15 +387,13 @@ console.log("CONTACT_TO_EMAIL configuré :", Boolean(recipient));
       error,
     );
 
-    return NextResponse.json(
+    return createResponse(
       {
         success: false,
         error:
           "Erreur lors de l’envoi du message.",
       },
-      {
-        status: 500,
-      },
+      500,
     );
   }
 }

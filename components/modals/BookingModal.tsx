@@ -455,12 +455,13 @@ export default function BookingModal({
         selectedSlotId,
     );
 
-  const canSubmit = Boolean(
-    selectedSlotId &&
-      customer.name.trim() &&
-      customer.phone.trim() &&
-      customer.email.trim(),
-  );
+ const canSubmit = Boolean(
+  selectedSlotId &&
+    customer.name.trim() &&
+    customer.phone.trim() &&
+    customer.email.trim() &&
+    customer.instagram.trim(),
+);
 
   const updateCustomerField = <
     Key extends keyof CustomerFormData,
@@ -1299,25 +1300,21 @@ export default function BookingModal({
                         </span>
                       </label>
 
-                      <input
-                        id="booking-instagram"
-                        type="text"
-                        autoComplete="off"
-                        value={
-                          customer.instagram
-                        }
-                        onChange={(
-                          event,
-                        ) =>
-                          updateCustomerField(
-                            'instagram',
-                            event.target
-                              .value,
-                          )
-                        }
-                        placeholder="Ex : @mariedupont"
-                        className="w-full border-x-0 border-t-0 border-b border-[#CDAE82]/25 bg-transparent px-0 py-4 text-sm text-[#F5F0E8] outline-none placeholder:text-[#574C44] focus:border-[#CDAE82]"
-                      />
+                     <input
+  id="booking-instagram"
+  type="text"
+  required
+  autoComplete="off"
+  value={customer.instagram}
+  onChange={(event) =>
+    updateCustomerField(
+      'instagram',
+      event.target.value,
+    )
+  }
+  placeholder="Ex : @mariedupont"
+  className="w-full border-x-0 border-t-0 border-b border-[#CDAE82]/25 bg-transparent px-0 py-4 text-sm text-[#F5F0E8] outline-none placeholder:text-[#574C44] focus:border-[#CDAE82]"
+/>
                     </div>
 
                     <div>

@@ -127,24 +127,15 @@ function normalizeInstagram(value: string) {
 }
 
 function isValidInstagram(value: string) {
-  /*
-   * Instagram est facultatif.
-   */
   if (!value) {
-    return true;
+    return false;
   }
 
   const username = value.replace(/^@/, "");
 
-  /*
-   * Instagram :
-   * - maximum 30 caractères
-   * - lettres
-   * - chiffres
-   * - points
-   * - underscores
-   */
-  return /^[A-Za-z0-9._]{1,30}$/.test(username);
+  return /^[A-Za-z0-9._]{1,30}$/.test(
+    username,
+  );
 }
 
 function formatPrice(price?: number | null) {
@@ -319,13 +310,14 @@ export async function POST(request: NextRequest) {
       body.supplements,
     );
 
-    if (
-      !slotId?.trim() ||
-      !customerName?.trim() ||
-      !customerEmail?.trim() ||
-      !customerPhone?.trim() ||
-      !service?.trim()
-    ) {
+   if (
+  !slotId?.trim() ||
+  !customerName?.trim() ||
+  !customerEmail?.trim() ||
+  !customerPhone?.trim() ||
+  !customerInstagram?.trim() ||
+  !service?.trim()
+) {
       return createNoStoreResponse(
         {
           success: false,
@@ -351,6 +343,94 @@ export async function POST(request: NextRequest) {
     const normalizedService = service.trim();
     const normalizedOption = optionName.trim();
     const normalizedMessage = customerMessage.trim();
+
+    // ================================
+// LIMITES DE SÉCURITÉ
+// ================================
+
+if (normalizedName.length > 100) {
+  return createNoStoreResponse(
+    {
+      success: false,
+      message: "Le nom renseigné est trop long.",
+    },
+    400,
+  );
+}
+
+if (normalizedEmail.length > 254) {
+  return createNoStoreResponse(
+    {
+      success: false,
+      message: "L’adresse e-mail est trop longue.",
+    },
+    400,
+  );
+}
+
+if (normalizedPhone.length > 30) {
+  return createNoStoreResponse(
+    {
+      success: false,
+      message: "Le numéro de téléphone est trop long.",
+    },
+    400,
+  );
+}
+
+if (normalizedService.length > 150) {
+  return createNoStoreResponse(
+    {
+      success: false,
+      message: "La prestation sélectionnée est invalide.",
+    },
+    400,
+  );
+}
+
+if (normalizedOption.length > 150) {
+  return createNoStoreResponse(
+    {
+      success: false,
+      message: "L’option sélectionnée est invalide.",
+    },
+    400,
+  );
+}
+
+if (normalizedMessage.length > 2000) {
+  return createNoStoreResponse(
+    {
+      success: false,
+      message: "Votre message est trop long.",
+    },
+    400,
+  );
+}
+
+if (supplements.length > 20) {
+  return createNoStoreResponse(
+    {
+      success: false,
+      message: "Trop de suppléments ont été sélectionnés.",
+    },
+    400,
+  );
+}
+
+if (
+  supplements.some(
+    (supplement) => supplement.length > 150,
+  )
+) {
+  return createNoStoreResponse(
+    {
+      success: false,
+      message: "Un supplément sélectionné est invalide.",
+    },
+    400,
+  );
+}
 
     if (!isValidEmail(normalizedEmail)) {
       return createNoStoreResponse(

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { getAdminUser } from "@/lib/auth/get-admin-user";
 import { sendSms } from "@/lib/send-sms";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
@@ -31,38 +32,57 @@ const allowedStatuses = [
   "completed",
 ] as const;
 
-type BookingStatus = (typeof allowedStatuses)[number];
+type BookingStatus =
+  (typeof allowedStatuses)[number];
 
-function formatDate(value: string | null): string {
+function formatDate(
+  value: string | null,
+): string {
   if (!value) {
     return "à la date prévue";
   }
 
-  const date = new Date(`${value}T12:00:00`);
+  const date = new Date(
+    `${value}T12:00:00`,
+  );
 
-  if (Number.isNaN(date.getTime())) {
+  if (
+    Number.isNaN(
+      date.getTime(),
+    )
+  ) {
     return value;
   }
 
-  return new Intl.DateTimeFormat("fr-FR", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "Europe/Paris",
-  }).format(date);
+  return new Intl.DateTimeFormat(
+    "fr-FR",
+    {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "Europe/Paris",
+    },
+  ).format(date);
 }
 
-function formatTime(value: string | null): string {
+function formatTime(
+  value: string | null,
+): string {
   if (!value) {
     return "à l’heure prévue";
   }
 
-  return value.slice(0, 5).replace(":", "h");
+  return value
+    .slice(0, 5)
+    .replace(":", "h");
 }
 
-function getFirstName(value: string | null): string {
-  const name = value?.trim();
+function getFirstName(
+  value: string | null,
+): string {
+  const name =
+    value?.trim();
 
   if (!name) {
     return "";
@@ -75,16 +95,33 @@ function buildStatusSms(
   booking: BookingRow,
   status: BookingStatus,
 ): string | null {
-  const firstName = getFirstName(booking.customer_name);
-  const greeting = firstName
-    ? `Bonjour ${firstName},`
-    : "Bonjour,";
+  const firstName =
+    getFirstName(
+      booking.customer_name,
+    );
 
-  const date = formatDate(booking.appointment_date);
-  const time = formatTime(booking.start_time);
-  const service = booking.service ?? "votre prestation";
+  const greeting =
+    firstName
+      ? `Bonjour ${firstName},`
+      : "Bonjour,";
 
-  if (status === "confirmed") {
+  const date =
+    formatDate(
+      booking.appointment_date,
+    );
+
+  const time =
+    formatTime(
+      booking.start_time,
+    );
+
+  const service =
+    booking.service ??
+    "votre prestation";
+
+  if (
+    status === "confirmed"
+  ) {
     return [
       greeting,
       `votre rendez-vous JKM NEEMA est confirmé pour le ${date} à ${time}.`,
@@ -93,7 +130,9 @@ function buildStatusSms(
     ].join(" ");
   }
 
-  if (status === "cancelled") {
+  if (
+    status === "cancelled"
+  ) {
     return [
       greeting,
       `votre rendez-vous JKM NEEMA du ${date} à ${time} a été annulé.`,
@@ -101,7 +140,9 @@ function buildStatusSms(
     ].join(" ");
   }
 
-  if (status === "completed") {
+  if (
+    status === "completed"
+  ) {
     return [
       greeting,
       `votre rendez-vous JKM NEEMA pour ${service} est terminé.`,
@@ -117,35 +158,78 @@ export async function PATCH(
   context: RouteContext,
 ) {
   try {
-    const { id } = await context.params;
-    const body = (await request.json()) as UpdateStatusBody;
+    // =================================
+    // SÉCURITÉ ADMIN
+    // =================================
+
+    const adminUser =
+      await getAdminUser();
+
+    if (!adminUser) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "Accès non autorisé.",
+        },
+        {
+          status: 401,
+        },
+      );
+    }
+
+    // =================================
+    // DONNÉES DE LA REQUÊTE
+    // =================================
+
+    const { id } =
+      await context.params;
+
+    const body =
+      (await request.json()) as UpdateStatusBody;
 
     if (!id) {
       return NextResponse.json(
         {
           success: false,
-          message: "Réservation introuvable.",
+          message:
+            "Réservation introuvable.",
         },
-        { status: 400 },
+        {
+          status: 400,
+        },
       );
     }
 
     if (
       !body.status ||
-      !allowedStatuses.includes(body.status as BookingStatus)
+      !allowedStatuses.includes(
+        body.status as BookingStatus,
+      )
     ) {
       return NextResponse.json(
         {
           success: false,
-          message: "Statut invalide.",
+          message:
+            "Statut invalide.",
         },
-        { status: 400 },
+        {
+          status: 400,
+        },
       );
     }
 
-    const newStatus = body.status as BookingStatus;
+    const newStatus =
+      body.status as BookingStatus;
 
-    const { data: booking, error: bookingError } =
+    // =================================
+    // RÉCUPÉRATION DE LA RÉSERVATION
+    // =================================
+
+    const {
+      data: booking,
+      error: bookingError,
+    } =
       await supabaseAdmin
         .from("bookings")
         .select(
@@ -163,7 +247,10 @@ export async function PATCH(
         .eq("id", id)
         .single();
 
-    if (bookingError || !booking) {
+    if (
+      bookingError ||
+      !booking
+    ) {
       console.error(
         "Erreur récupération réservation :",
         bookingError,
@@ -172,37 +259,59 @@ export async function PATCH(
       return NextResponse.json(
         {
           success: false,
-          message: "Cette réservation n’existe pas.",
+          message:
+            "Cette réservation n’existe pas.",
         },
-        { status: 404 },
+        {
+          status: 404,
+        },
       );
     }
 
-    const typedBooking = booking as BookingRow;
+    const typedBooking =
+      booking as BookingRow;
 
-    if (typedBooking.status === newStatus) {
+    if (
+      typedBooking.status ===
+      newStatus
+    ) {
       return NextResponse.json({
         success: true,
-        message: "La réservation possède déjà ce statut.",
+        message:
+          "La réservation possède déjà ce statut.",
         booking: {
           id: typedBooking.id,
-          status: typedBooking.status,
+          status:
+            typedBooking.status,
         },
       });
     }
 
-    const { data: updatedBooking, error: updateError } =
+    // =================================
+    // MISE À JOUR DU STATUT
+    // =================================
+
+    const {
+      data: updatedBooking,
+      error: updateError,
+    } =
       await supabaseAdmin
         .from("bookings")
         .update({
           status: newStatus,
-          updated_at: new Date().toISOString(),
+          updated_at:
+            new Date().toISOString(),
         })
         .eq("id", id)
-        .select("id, status")
+        .select(
+          "id, status",
+        )
         .single();
 
-    if (updateError || !updatedBooking) {
+    if (
+      updateError ||
+      !updatedBooking
+    ) {
       console.error(
         "Erreur modification statut réservation :",
         updateError,
@@ -211,23 +320,34 @@ export async function PATCH(
       return NextResponse.json(
         {
           success: false,
-          message: "Impossible de modifier le statut.",
+          message:
+            "Impossible de modifier le statut.",
         },
-        { status: 500 },
+        {
+          status: 500,
+        },
       );
     }
 
+    // =================================
+    // ENVOI SMS
+    // =================================
+
     let smsSent = false;
-    let smsError: string | null = null;
+
+    let smsError:
+      | string
+      | null = null;
 
     if (
       typedBooking.customer_phone &&
       newStatus !== "pending"
     ) {
-      const smsBody = buildStatusSms(
-        typedBooking,
-        newStatus,
-      );
+      const smsBody =
+        buildStatusSms(
+          typedBooking,
+          newStatus,
+        );
 
       if (smsBody) {
         try {
@@ -255,10 +375,16 @@ export async function PATCH(
       }
     }
 
+    // =================================
+    // RÉPONSE
+    // =================================
+
     return NextResponse.json({
       success: true,
-      message: "Le statut a bien été modifié.",
-      booking: updatedBooking,
+      message:
+        "Le statut a bien été modifié.",
+      booking:
+        updatedBooking,
       notifications: {
         smsSent,
         smsError,
@@ -273,9 +399,12 @@ export async function PATCH(
     return NextResponse.json(
       {
         success: false,
-        message: "Une erreur interne est survenue.",
+        message:
+          "Une erreur interne est survenue.",
       },
-      { status: 500 },
+      {
+        status: 500,
+      },
     );
   }
 }
