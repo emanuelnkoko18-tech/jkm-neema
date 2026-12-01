@@ -23,6 +23,7 @@ type DbSupplement = {
   id: string;
   label: string;
   price: number | string;
+  details: string | null;
   position: number;
   is_active: boolean;
 };
@@ -79,12 +80,13 @@ export async function getPublicServices(): Promise<
           is_active
         ),
         hairstyle_supplements (
-          id,
-          label,
-          price,
-          position,
-          is_active
-        )
+  id,
+  label,
+  price,
+  details,
+  position,
+  is_active
+)
       )
     `)
     .eq("is_active", true)
@@ -176,15 +178,19 @@ export async function getPublicServices(): Promise<
                   second.position,
               )
               .map(
-                (supplement) => ({
-                  label:
-                    supplement.label,
+  (supplement) => ({
+    label:
+      supplement.label,
 
-                  price: Number(
-                    supplement.price,
-                  ),
-                }),
-              );
+    price: Number(
+      supplement.price,
+    ),
+
+    details:
+      supplement.details ??
+      undefined,
+  }),
+);
 
           return {
             id: hairstyle.id,

@@ -814,11 +814,17 @@ export default function Pricing({
                                   )}
                                 </span>
 
-                                <span className="text-sm font-medium text-[#28211c]">
-                                  {
-                                    supplement.label
-                                  }
-                                </span>
+                                <span className="flex min-w-0 flex-col">
+  <span className="text-sm font-medium text-[#28211c]">
+    {supplement.label}
+  </span>
+
+  {supplement.details && (
+    <span className="mt-1 text-xs text-[#81766e]">
+      {supplement.details}
+    </span>
+  )}
+</span>
                               </span>
 
                               <span className="shrink-0 font-semibold text-[#17120e]">

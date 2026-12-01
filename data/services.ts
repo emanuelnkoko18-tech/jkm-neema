@@ -10,6 +10,7 @@ export interface PriceOption {
 export interface SupplementOption {
   label: string;
   price: number;
+  details?: string;
 }
 
 export interface Hairstyle {
@@ -63,16 +64,21 @@ export const serviceCategories: ServiceCategory[] = [
             image: '/images/knotless-fesses.jpg',
           },
         ],
-        supplements: [
-          {
-            label: 'Longueur sous les fesses',
-            price: 10,
-          },
-          {
-            label: 'Tresses fines',
-            price: 10,
-          },
-        ],
+       supplements: [
+  {
+    label: 'Longueur sous les fesses',
+    price: 10,
+  },
+  {
+    label: 'Tresses fines',
+    price: 10,
+  },
+  {
+    label: 'Mèche inclu',
+    price: 10,
+    details: 'Xpression 1B · 3 pcs',
+  },
+],
       },
 
       {
@@ -113,6 +119,7 @@ export const serviceCategories: ServiceCategory[] = [
             label: 'Tresses fines',
             price: 10,
           },
+     
         ],
       },
 
@@ -153,6 +160,7 @@ export const serviceCategories: ServiceCategory[] = [
             label: 'Tresses fines',
             price: 10,
           },
+   
         ],
       },
 
@@ -179,6 +187,13 @@ export const serviceCategories: ServiceCategory[] = [
             image: '/images/passion-twist-fesses.jpg',
           },
         ],
+        supplements: [
+  {
+    label: 'Mèche inclu',
+    price: 10,
+    details: 'Xpression 1B · 3 pcs',
+  },
+],
       },
 
       {
@@ -209,16 +224,21 @@ export const serviceCategories: ServiceCategory[] = [
             image: '/images/fulani-braid-fesses.jpg',
           },
         ],
-        supplements: [
-          {
-            label: 'Longueur sous les fesses',
-            price: 10,
-          },
-          {
-            label: 'Tresses fines',
-            price: 10,
-          },
-        ],
+       supplements: [
+  {
+    label: 'Longueur sous les fesses',
+    price: 10,
+  },
+  {
+    label: 'Tresses fines',
+    price: 10,
+  },
+  {
+    label: 'Mèche inclu',
+    price: 10,
+    details: 'Xpression 1B · 3 pcs',
+  },
+],
       },
 
       {
@@ -249,16 +269,21 @@ export const serviceCategories: ServiceCategory[] = [
             image: '/images/fulani-twist-fesses.jpg',
           },
         ],
-        supplements: [
-          {
-            label: 'Longueur sous les fesses',
-            price: 10,
-          },
-          {
-            label: 'Tresses fines',
-            price: 10,
-          },
-        ],
+       supplements: [
+  {
+    label: 'Longueur sous les fesses',
+    price: 10,
+  },
+  {
+    label: 'Tresses fines',
+    price: 10,
+  },
+  {
+    label: 'Mèche inclu',
+    price: 10,
+    details: 'Xpression 1B · 3 pcs',
+  },
+],
       },
 
       {
@@ -294,6 +319,7 @@ export const serviceCategories: ServiceCategory[] = [
             label: 'Tresses fines',
             price: 10,
           },
+   
         ],
       },
 
@@ -310,6 +336,13 @@ export const serviceCategories: ServiceCategory[] = [
             image: '/images/nattes-collees.jpg',
           },
         ],
+        supplements: [
+  {
+    label: 'Mèche inclu',
+    price: 10,
+    details: 'Xpression 1B · 3 pcs',
+  },
+],
       },
 
       {
