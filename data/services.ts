@@ -74,7 +74,7 @@ export const serviceCategories: ServiceCategory[] = [
     price: 10,
   },
   {
-    label: 'Mèche inclu',
+    label: 'Mèches incluses',
     price: 10,
     details: 'Xpression 1B · 3 pcs',
   },
@@ -189,7 +189,7 @@ export const serviceCategories: ServiceCategory[] = [
         ],
         supplements: [
   {
-    label: 'Mèche inclu',
+    label: 'Mèches incluses',
     price: 10,
     details: 'Xpression 1B · 3 pcs',
   },
@@ -234,7 +234,7 @@ export const serviceCategories: ServiceCategory[] = [
     price: 10,
   },
   {
-    label: 'Mèche inclu',
+    label: 'Mèches incluses',
     price: 10,
     details: 'Xpression 1B · 3 pcs',
   },
@@ -279,7 +279,7 @@ export const serviceCategories: ServiceCategory[] = [
     price: 10,
   },
   {
-    label: 'Mèche inclu',
+    label: 'Mèches incluses',
     price: 10,
     details: 'Xpression 1B · 3 pcs',
   },
@@ -338,7 +338,7 @@ export const serviceCategories: ServiceCategory[] = [
         ],
         supplements: [
   {
-    label: 'Mèche inclu',
+    label: 'Mèches incluses',
     price: 10,
     details: 'Xpression 1B · 3 pcs',
   },
