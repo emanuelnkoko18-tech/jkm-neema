@@ -3,11 +3,62 @@ import Link from "next/link";
 import HairstyleForm from "@/components/admin/HairstyleForm";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { createClient } from "@/lib/supabase/server";
+import { supabaseAdmin } from "@/lib/supabase-admin";
 
 type Category = {
   id: string;
   name: string;
 };
+
+type StorageImage = {
+  path: string;
+  url: string;
+};
+
+async function getStorageImages(
+  folder = "",
+  depth = 0,
+): Promise<StorageImage[]> {
+  if (depth > 5) return [];
+
+  const { data, error } = await supabaseAdmin.storage
+    .from("prestations")
+    .list(folder, {
+      limit: 100,
+      sortBy: { column: "name", order: "asc" },
+    });
+
+  if (error) {
+    console.error("Erreur chargement images :", error);
+    return [];
+  }
+
+  const images: StorageImage[] = [];
+
+  for (const item of data ?? []) {
+    const path = folder ? `${folder}/${item.name}` : item.name;
+
+    if (item.id === null) {
+      images.push(...(await getStorageImages(path, depth + 1)));
+      continue;
+    }
+
+    if (!/\.(jpg|jpeg|png|webp)$/i.test(item.name)) {
+      continue;
+    }
+
+    const { data: publicData } = supabaseAdmin.storage
+      .from("prestations")
+      .getPublicUrl(path);
+
+    images.push({
+      path,
+      url: publicData.publicUrl,
+    });
+  }
+
+  return images;
+}
 
 export default async function NewHairstylePage() {
   await requireAdmin();
@@ -25,6 +76,8 @@ export default async function NewHairstylePage() {
   }
 
   const categories = (data ?? []) as Category[];
+
+  const images = await getStorageImages();
 
   return (
     <main className="mx-auto w-full max-w-5xl px-5 py-8 sm:px-8 lg:px-10">
@@ -58,7 +111,10 @@ export default async function NewHairstylePage() {
           </p>
         </section>
       ) : (
-        <HairstyleForm categories={categories} />
+        <HairstyleForm
+  categories={categories}
+  images={images}
+/>
       )}
     </main>
   );

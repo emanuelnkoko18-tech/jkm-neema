@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import PriceList from "@/components/admin/prestations/PriceList";
 import SupplementList from "@/components/admin/prestations/SupplementList";
 import { requireAdmin } from "@/lib/auth/require-admin";
-import { createClient } from "@/lib/supabase/server";
+import { supabaseAdmin } from "@/lib/supabase-admin";
 
 import EditServiceForm from "./EditServiceForm";
 
@@ -121,13 +121,13 @@ export default async function EditHairstylePage({
   const { id } = await params;
   const queryParams = await searchParams;
 
-  const supabase = await createClient();
+
 
   const [
     { data: hairstyle, error: hairstyleError },
     { data: categories, error: categoriesError },
   ] = await Promise.all([
-    supabase
+    supabaseAdmin
       .from("hairstyles")
       .select(`
         id,
@@ -158,7 +158,7 @@ export default async function EditHairstylePage({
       .eq("id", id)
       .single(),
 
-    supabase
+    supabaseAdmin
       .from("service_categories")
       .select("id, name")
       .eq("is_active", true)

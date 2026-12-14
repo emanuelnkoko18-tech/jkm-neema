@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { createClient } from "@/lib/supabase/server";
+import DeleteHairstyleButton from "@/components/admin/prestations/DeleteHairstyleButton";
 
 type CategoryRelation =
   | {
@@ -313,21 +314,26 @@ export default async function AdminServicesPage({
                     </div>
                   </div>
 
-                  <div className="mt-5 flex items-center gap-3">
-                    <Link
-                      href={`/admin/prestations/${hairstyle.id}`}
-                      className="inline-flex min-h-11 flex-1 items-center justify-center bg-[#CDAE82] px-4 text-xs font-semibold uppercase tracking-[0.12em] text-black transition hover:bg-[#ddc29b]"
-                    >
-                      Modifier
-                    </Link>
+                  <div className="mt-5 flex flex-wrap items-center gap-3">
+  <Link
+    href={`/admin/prestations/${hairstyle.id}`}
+    className="inline-flex min-h-11 flex-1 items-center justify-center bg-[#CDAE82] px-4 text-xs font-semibold uppercase tracking-[0.12em] text-black transition hover:bg-[#ddc29b]"
+  >
+    Modifier
+  </Link>
 
-                    <Link
-                      href={`/#prestations/${hairstyle.id}/preview`}
-                      className="inline-flex min-h-11 items-center justify-center border border-white/10 px-4 text-xs text-white/50 transition hover:border-white/30 hover:text-white"
-                    >
-                      Voir
-                    </Link>
-                  </div>
+  <Link
+    href={`/#prestations/${hairstyle.id}/preview`}
+    className="inline-flex min-h-11 items-center justify-center border border-white/10 px-4 text-xs text-white/50 transition hover:border-white/30 hover:text-white"
+  >
+    Voir
+  </Link>
+
+  <DeleteHairstyleButton
+    id={hairstyle.id}
+    name={hairstyle.name}
+  />
+</div>
                 </div>
               </article>
             );

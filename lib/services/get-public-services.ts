@@ -95,10 +95,19 @@ export async function getPublicServices(): Promise<
     });
 
   if (error) {
-    console.error(
-      "Erreur chargement prestations publiques :",
-      error,
-    );
+    if (error) {
+  console.error(
+    "Erreur chargement prestations publiques :",
+    {
+      message: error.message,
+      code: error.code,
+      details: error.details,
+      hint: error.hint,
+    },
+  );
+
+  return [];
+}
 
     return [];
   }

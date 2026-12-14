@@ -78,41 +78,30 @@ export default function HomePageClient({
   onContactOpen={() =>
     setContactOpen(true)
   }
-/>
-      <main>
-        <Hero
-  salonSettings={salonSettings}
-/>
-        <About />
+/><main>
+  <Hero salonSettings={salonSettings} />
 
-        <Pricing
-          categories={
-            serviceCategories
-          }
-          onBookingOpen={
-            openBooking
-          }
-        />
+  <Lookbook />
 
-        <Lookbook />
+  <Pricing
+    categories={serviceCategories}
+    onBookingOpen={openBooking}
+  />
 
-        <ShareResults
-          instagram={
-            salonSettings.instagram
-          }
-        />
+  <About />
 
-        <Testimonials
-          reviews={reviews}
-        />
+  <ShareResults
+    instagram={salonSettings.instagram}
+  />
 
-        <FAQ
-          onContactOpen={() =>
-            setContactOpen(true)
-          }
-        />
-      </main>
+  <Testimonials reviews={reviews} />
 
+  <FAQ
+    onContactOpen={() =>
+      setContactOpen(true)
+    }
+  />
+</main>
       <Footer
         onContactOpen={() =>
           setContactOpen(true)

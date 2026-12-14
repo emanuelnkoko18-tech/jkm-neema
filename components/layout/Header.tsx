@@ -70,6 +70,14 @@ export default function Header({
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-3">
+
+            <a
+  href="/mon-compte"
+  hidden
+  className="border border-white/20 px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-white transition hover:border-[#c5a880] hover:text-[#c5a880] sm:px-5 sm:text-xs"
+>
+  Mon compte
+</a>
             <a
   href="#prestations"
   className="bg-[#c5a880] px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-black transition hover:bg-[#d5ba96] sm:px-5 sm:text-xs"
@@ -164,6 +172,14 @@ export default function Header({
           </nav>
 
           <div className="mt-8 space-y-3">
+            <a
+  href="/mon-compte"
+  hidden
+  onClick={closeMenu}
+  className="block w-full border border-white/20 px-5 py-4 text-center text-xs font-bold uppercase tracking-[0.2em] text-white transition hover:border-[#c5a880] hover:text-[#c5a880]"
+>
+  Mon compte
+</a>
             <a
   href="#prestations"
   onClick={closeMenu}

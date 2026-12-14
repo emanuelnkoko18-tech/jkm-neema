@@ -1,10 +1,15 @@
+
 "use server";
+
+import { randomUUID } from "crypto";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+
+const PRESTATIONS_BUCKET = "prestations";
 
 export type CreateHairstyleState = {
   error?: string;
@@ -30,6 +35,20 @@ function createSlug(value: string) {
     .trim()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+}
+
+function getExtension(file: File) {
+  const extension = file.name.split(".").pop()?.toLowerCase();
+
+  if (["jpg", "jpeg", "png", "webp"].includes(extension ?? "")) {
+    return extension;
+  }
+
+  return null;
+}
+
+function isAllowedImage(file: File) {
+  return ["image/jpeg", "image/png", "image/webp"].includes(file.type);
 }
 
 function parsePrices(value: FormDataEntryValue | null): PriceInput[] {
@@ -101,7 +120,10 @@ export async function createHairstyle(
   const name = String(formData.get("name") ?? "").trim();
   const categoryId = String(formData.get("categoryId") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
-  const image = String(formData.get("image") ?? "").trim();
+
+  const selectedImage = String(formData.get("image") ?? "").trim();
+  const imageFile = formData.get("imageFile");
+
   const isActive = formData.get("isActive") === "on";
 
   const prices = parsePrices(formData.get("prices"));
@@ -115,18 +137,27 @@ export async function createHairstyle(
     return { error: "La catégorie est obligatoire." };
   }
 
-  if (!image) {
-    return { error: "L’image principale est obligatoire." };
-  }
-
   if (prices.length === 0) {
     return { error: "Ajoute au moins une option de prix valide." };
+  }
+
+  const hasUploadedFile =
+    imageFile instanceof File && imageFile.size > 0;
+
+  if (hasUploadedFile && !isAllowedImage(imageFile)) {
+    return { error: "Format d’image invalide. Utilise JPG, PNG ou WebP." };
+  }
+
+  if (hasUploadedFile && imageFile.size > 8 * 1024 * 1024) {
+    return { error: "L’image ne doit pas dépasser 8 Mo." };
   }
 
   const baseSlug = createSlug(name);
 
   if (!baseSlug) {
-    return { error: "Le nom ne permet pas de générer un identifiant valide." };
+    return {
+      error: "Le nom ne permet pas de générer un identifiant valide.",
+    };
   }
 
   let hairstyleId = baseSlug;
@@ -144,7 +175,46 @@ export async function createHairstyle(
   }
 
   if (existingHairstyle) {
-    hairstyleId = `${baseSlug}-${crypto.randomUUID().slice(0, 8)}`;
+    hairstyleId = `${baseSlug}-${randomUUID().slice(0, 8)}`;
+  }
+
+  let image = selectedImage;
+  let uploadedImagePath: string | null = null;
+
+  if (hasUploadedFile) {
+    const extension = getExtension(imageFile);
+
+    if (!extension) {
+      return { error: "Extension d’image invalide." };
+    }
+
+    uploadedImagePath =
+      `hairstyles/${baseSlug}/${randomUUID()}.${extension}`;
+
+    const buffer = Buffer.from(await imageFile.arrayBuffer());
+
+    const { error: uploadError } = await supabaseAdmin.storage
+      .from(PRESTATIONS_BUCKET)
+      .upload(uploadedImagePath, buffer, {
+        contentType: imageFile.type,
+        upsert: false,
+        cacheControl: "3600",
+      });
+
+    if (uploadError) {
+      console.error("Erreur upload image prestation :", uploadError);
+      return { error: "L’image n’a pas pu être envoyée." };
+    }
+
+    const { data: publicUrlData } = supabaseAdmin.storage
+      .from(PRESTATIONS_BUCKET)
+      .getPublicUrl(uploadedImagePath);
+
+    image = publicUrlData.publicUrl;
+  }
+
+  if (!image) {
+    return { error: "L’image principale est obligatoire." };
   }
 
   const { data: lastPosition } = await supabaseAdmin
@@ -170,6 +240,12 @@ export async function createHairstyle(
     });
 
   if (hairstyleError) {
+    if (uploadedImagePath) {
+      await supabaseAdmin.storage
+        .from(PRESTATIONS_BUCKET)
+        .remove([uploadedImagePath]);
+    }
+
     console.error(hairstyleError);
     return { error: "La prestation n’a pas pu être créée." };
   }
@@ -191,6 +267,12 @@ export async function createHairstyle(
 
   if (pricesError) {
     await supabaseAdmin.from("hairstyles").delete().eq("id", hairstyleId);
+
+    if (uploadedImagePath) {
+      await supabaseAdmin.storage
+        .from(PRESTATIONS_BUCKET)
+        .remove([uploadedImagePath]);
+    }
 
     console.error(pricesError);
     return { error: "Les options de prix n’ont pas pu être enregistrées." };
@@ -217,8 +299,104 @@ export async function createHairstyle(
 
       await supabaseAdmin.from("hairstyles").delete().eq("id", hairstyleId);
 
+      if (uploadedImagePath) {
+        await supabaseAdmin.storage
+          .from(PRESTATIONS_BUCKET)
+          .remove([uploadedImagePath]);
+      }
+
       console.error(supplementsError);
       return { error: "Les suppléments n’ont pas pu être enregistrés." };
+    }
+  }
+
+  revalidatePath("/admin/prestations");
+  revalidatePath("/prestations");
+
+  redirect("/admin/prestations");
+}
+export async function deleteHairstyle(id: string) {
+  await requireAdmin();
+
+  const hairstyleId = String(id ?? "").trim();
+
+  if (!hairstyleId) {
+    throw new Error("Identifiant de prestation invalide.");
+  }
+
+  // Récupérer l'image avant la suppression.
+  const { data: hairstyle, error: fetchError } = await supabaseAdmin
+    .from("hairstyles")
+    .select("id, image")
+    .eq("id", hairstyleId)
+    .maybeSingle();
+
+  if (fetchError || !hairstyle) {
+    throw new Error("Prestation introuvable.");
+  }
+
+  // Supprimer les tarifs.
+  const { error: pricesError } = await supabaseAdmin
+    .from("hairstyle_prices")
+    .delete()
+    .eq("hairstyle_id", hairstyleId);
+
+  if (pricesError) {
+    console.error(pricesError);
+    throw new Error("Impossible de supprimer les tarifs.");
+  }
+
+  // Supprimer les suppléments.
+  const { error: supplementsError } = await supabaseAdmin
+    .from("hairstyle_supplements")
+    .delete()
+    .eq("hairstyle_id", hairstyleId);
+
+  if (supplementsError) {
+    console.error(supplementsError);
+    throw new Error("Impossible de supprimer les suppléments.");
+  }
+
+  // Supprimer la prestation.
+  const { error: deleteError } = await supabaseAdmin
+    .from("hairstyles")
+    .delete()
+    .eq("id", hairstyleId);
+
+  if (deleteError) {
+    console.error(deleteError);
+    throw new Error("La prestation n'a pas pu être supprimée.");
+  }
+
+  // Nettoyer uniquement les images personnelles du dossier hairstyles/.
+  if (hairstyle.image) {
+    try {
+      const imageUrl = new URL(hairstyle.image);
+      const marker = `/storage/v1/object/public/${PRESTATIONS_BUCKET}/`;
+
+      const markerIndex = imageUrl.pathname.indexOf(marker);
+
+      if (markerIndex !== -1) {
+        const imagePath = decodeURIComponent(
+          imageUrl.pathname.slice(markerIndex + marker.length),
+        );
+
+        if (imagePath.startsWith("hairstyles/")) {
+          const { data: otherUsage } = await supabaseAdmin
+            .from("hairstyles")
+            .select("id")
+            .eq("image", hairstyle.image)
+            .limit(1);
+
+          if (!otherUsage || otherUsage.length === 0) {
+            await supabaseAdmin.storage
+              .from(PRESTATIONS_BUCKET)
+              .remove([imagePath]);
+          }
+        }
+      }
+    } catch (error) {
+      console.error("Nettoyage de l'image impossible :", error);
     }
   }
 

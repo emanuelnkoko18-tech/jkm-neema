@@ -1,7 +1,9 @@
+
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
+import type { ChangeEvent } from "react";
 
 import {
   createHairstyle,
@@ -27,8 +29,14 @@ type SupplementField = {
   price: string;
 };
 
+type StorageImage = {
+  path: string;
+  url: string;
+};
+
 type HairstyleFormProps = {
   categories: Category[];
+  images: StorageImage[];
 };
 
 const initialState: CreateHairstyleState = {};
@@ -53,6 +61,7 @@ function newSupplement(): SupplementField {
 
 export default function HairstyleForm({
   categories,
+  images,
 }: HairstyleFormProps) {
   const [state, formAction, pending] = useActionState(
     createHairstyle,
@@ -61,6 +70,32 @@ export default function HairstyleForm({
 
   const [prices, setPrices] = useState<PriceField[]>([newPrice()]);
   const [supplements, setSupplements] = useState<SupplementField[]>([]);
+  const [selectedImage, setSelectedImage] = useState("");
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  const imageFileRef = useRef<HTMLInputElement>(null);
+
+  function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+
+    if (!file) {
+      setPreviewUrl(null);
+      return;
+    }
+
+    setSelectedImage("");
+    setPreviewUrl(URL.createObjectURL(file));
+  }
+
+  function selectGalleryImage(url: string) {
+    setSelectedImage(url);
+
+    if (imageFileRef.current) {
+      imageFileRef.current.value = "";
+    }
+
+    setPreviewUrl(null);
+  }
 
   function updatePrice(
     id: string,
@@ -179,24 +214,112 @@ export default function HairstyleForm({
           />
         </label>
 
-        <label className="mt-5 block">
-          <span className="text-sm text-white/70">
-            Chemin de l’image principale
-          </span>
+        {/* Importation depuis un appareil */}
+        <div className="mt-7 border border-white/10 bg-black/40 p-4 sm:p-5">
+          <p className="text-sm font-medium text-white">
+            Importer une nouvelle image
+          </p>
 
-          <input
-            type="text"
-            name="image"
-            required
-            placeholder="/images/goddess-braids.jpg"
-            className="mt-2 min-h-12 w-full border border-white/10 bg-black px-4 text-sm text-white outline-none transition placeholder:text-white/20 focus:border-[#CDAE82]"
-          />
+          <p className="mt-1 text-xs leading-5 text-white/40">
+            Choisis une photo depuis ton téléphone, ta tablette ou ton ordinateur.
+            Formats acceptés : JPG, PNG et WebP. Maximum 8 Mo.
+          </p>
 
-          <span className="mt-2 block text-xs text-white/30">
-            Pour le moment, l’image doit déjà exister dans le dossier
-            public/images.
-          </span>
-        </label>
+          <label className="mt-4 flex min-h-14 cursor-pointer items-center justify-center border border-dashed border-[#CDAE82]/50 px-4 py-4 text-center text-sm text-[#CDAE82] transition hover:bg-[#CDAE82]/10">
+            <span>
+              {previewUrl ? "Changer l’image" : "Choisir une image depuis mon appareil"}
+            </span>
+
+            <input
+              ref={imageFileRef}
+              type="file"
+              name="imageFile"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleImageChange}
+              className="sr-only"
+            />
+          </label>
+
+          {previewUrl && (
+            <div className="mt-4">
+              <img
+                src={previewUrl}
+                alt="Aperçu de la nouvelle image"
+                className="h-56 w-full object-contain bg-black"
+              />
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (imageFileRef.current) {
+                    imageFileRef.current.value = "";
+                  }
+                  setPreviewUrl(null);
+                }}
+                className="mt-3 text-xs text-red-300 transition hover:text-red-200"
+              >
+                Retirer cette image
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Galerie Supabase existante */}
+        <div className="mt-7">
+          <p className="text-sm font-medium text-white">
+            Ou choisir une image existante
+          </p>
+
+          <p className="mt-1 text-xs text-white/40">
+            Sélectionne une image déjà enregistrée dans Supabase.
+          </p>
+
+          {images.length === 0 ? (
+            <p className="mt-4 border border-amber-400/20 bg-amber-400/10 p-4 text-sm text-amber-200">
+              Aucune image disponible dans le stockage Supabase.
+            </p>
+          ) : (
+            <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+              {images.map((image) => (
+                <label
+                  key={image.path}
+                  className={`cursor-pointer overflow-hidden border transition ${
+                    selectedImage === image.url
+                      ? "border-[#CDAE82] bg-[#CDAE82]/10"
+                      : "border-white/10 bg-black hover:border-white/30"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="image"
+                    value={image.url}
+                    checked={selectedImage === image.url}
+                    onChange={() => selectGalleryImage(image.url)}
+                    className="sr-only"
+                  />
+
+                  <img
+                    src={image.url}
+                    alt={image.path.split("/").pop() ?? "Image"}
+                    className="h-36 w-full object-cover"
+                  />
+
+                  <div className="p-3">
+                    <p className="truncate text-xs text-white/70">
+                      {image.path.split("/").slice(-2).join("/")}
+                    </p>
+
+                    <p className="mt-2 text-[10px] uppercase tracking-wider text-[#CDAE82]">
+                      {selectedImage === image.url
+                        ? "Image sélectionnée"
+                        : "Sélectionner"}
+                    </p>
+                  </div>
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
 
         <label className="mt-5 flex items-center gap-3 text-sm text-white/70">
           <input

@@ -37,9 +37,14 @@ export async function getPublicReviews(): Promise<
 
   if (error) {
     console.error(
-      "Erreur chargement avis publics :",
-      error,
-    );
+  "Erreur chargement avis publics :",
+  {
+    message: error.message,
+    code: error.code,
+    details: error.details,
+    hint: error.hint,
+  },
+);
 
     return [];
   }

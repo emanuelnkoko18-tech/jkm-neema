@@ -75,13 +75,18 @@ export async function getPublicSalonSettings(): Promise<PublicSalonSettings> {
     .maybeSingle();
 
   if (error) {
-    console.error(
-      "Erreur chargement paramètres publics du salon :",
-      error,
-    );
+  console.error(
+    "ERREUR SUPABASE SALON : " +
+    JSON.stringify(error)
+  );
 
-    return defaultSettings;
-  }
+  console.error(
+    "MESSAGE SUPABASE SALON : " +
+    error.message
+  );
+
+  return defaultSettings;
+}
 
   if (!data) {
     return defaultSettings;
